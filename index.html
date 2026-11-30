@@ -31,9 +31,9 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
-<link rel="preload" href="/style.css?v=2.9.0" as="style">
+<link rel="preload" href="/style.css?v=2.9.1" as="style">
 <link rel="preload" as="image" href="images/hero.jpg" fetchpriority="high">
-<link rel="stylesheet" href="style.css?v=2.9.0">
+<link rel="stylesheet" href="style.css?v=2.9.1">
 
 <!-- JSON-LD Organization/School -->
 <script type="application/ld+json">
@@ -77,7 +77,7 @@
   <nav class="container" aria-label="Desktop Navigation">
     <div class="desktop-nav">
       <a href="#home" data-section="home">मुख्य पृष्ठ</a>
-      <a href="https://students.uhskaparpurakanti.in" target="_blank" rel="noopener noreferrer" style="color: #38bdf8; font-weight: 700;">🎓 स्टूडेंट पोर्टल</a>
+      <a href="https://students.uhskaparpurakanti.in" target="_blank" rel="noopener noreferrer" style="color: var(--accent); font-weight: 700;">🎓 स्टूडेंट पोर्टल</a>
       <a href="result.html" id="nav-result-link" style="display: none; color: #f59e0b; font-weight: 700;">📊 परीक्षा परिणाम</a>
       <a href="#notices" data-section="notices">महत्वपूर्ण सूचनाएँ</a>
       <a href="#about" data-section="about">विद्यालय एक नज़र में</a>
@@ -93,7 +93,7 @@
   <button class="drawer-close" id="drawer-close">✕</button>
   <nav>
     <a href="#home" class="drawer-link" data-section="home">🏠 मुख्य पृष्ठ</a>
-    <a href="https://students.uhskaparpurakanti.in" target="_blank" rel="noopener noreferrer" class="drawer-link" style="color: #38bdf8; font-weight: 700;">🎓 स्टूडेंट पोर्टल (Student Portal)</a>
+    <a href="https://students.uhskaparpurakanti.in" target="_blank" rel="noopener noreferrer" class="drawer-link" style="color: var(--accent); font-weight: 700;">🎓 स्टूडेंट पोर्टल (Students of Bihar)</a>
     <a href="result.html" class="drawer-link" id="drawer-result-link" style="display: none; color: #f59e0b; font-weight: 700;">📊 परीक्षा परिणाम (Results)</a>
     <a href="#notices" class="drawer-link" data-section="notices">📢 महत्वपूर्ण सूचनाएँ</a>
     <a href="#about" class="drawer-link" data-section="about">📊 विद्यालय एक नज़र में</a>
@@ -125,8 +125,9 @@
     </div>
     <div style="display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; margin-top: 24px;">
       <div>
-        <a href="https://students.uhskaparpurakanti.in" target="_blank" rel="noopener noreferrer" class="btn-primary" style="display: inline-flex; align-items: center; gap: 8px; font-weight: 700; text-decoration: none; padding: 12px 28px; font-size: 1.05rem; border-radius: 30px; background: linear-gradient(135deg, #2563eb 0%, #7c3aed 100%); border: none; box-shadow: 0 4px 15px rgba(37, 99, 235, 0.45); color: white; transition: all 0.3s ease;">
-          🎓 स्टूडेंट लर्निंग पोर्टल (Students of Bihar • ICT &amp; BSEB)
+        <a href="https://students.uhskaparpurakanti.in" target="_blank" rel="noopener noreferrer" class="btn-student-portal">
+          <span>🎓 स्टूडेंट लर्निंग पोर्टल (Students of Bihar)</span>
+          <span class="portal-arrow">→</span>
         </a>
       </div>
       <div id="result-banner-container" style="display: none;">
