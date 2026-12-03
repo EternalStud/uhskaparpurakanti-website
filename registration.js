@@ -78,81 +78,38 @@ function updateProgressStep(step) {
     });
 }
 
-// Photo & Signature Logic (Strict JPEG/JPG Only)
+// Smart Photo & Signature Upload Studio (Any image size/format -> Interactive Crop + Auto JPEG)
 const photoInput = document.getElementById('studentPhoto');
 const photoPreview = document.getElementById('photoPreview');
-if (photoInput) {
-    photoInput.addEventListener('change', function () {
-        const file = this.files[0];
-        if (!file) return;
-
-        // 1. Strict JPEG/JPG Check (Reject PNG and others)
-        const validTypes = ['image/jpeg', 'image/jpg'];
-        if (!validTypes.includes(file.type) || !/\.(jpe?g)$/i.test(file.name)) {
-            alert('कृपया केवल वैध JPEG / JPG इमेज फाइल अपलोड करें। (PNG या अन्य फॉर्मेट मान्य नहीं है)');
-            this.value = ''; photoBase64 = ''; return;
-        }
-
-        // 2. Strict File Size Check: 40KB to 100KB
-        const sizeKB = file.size / 1024;
-        if (sizeKB < 40 || sizeKB > 100) {
-            alert(`फोटो का आकार 40KB से 100KB के बीच होना चाहिए।\n(वर्तमान आकार: ${sizeKB.toFixed(1)} KB)`);
-            this.value = ''; photoBase64 = ''; return;
-        }
-
-        const reader = new FileReader();
-        reader.onload = function (e) {
-            const img = new Image();
-            img.onload = function() {
-                photoBase64 = e.target.result.split(',')[1];
-                photoPreview.innerHTML = `<img src="${e.target.result}" alt="Photo" style="width: 100%; height: 100%; object-fit: cover;">`;
-            };
-            img.onerror = function() {
-                alert('यह फाइल करप्ट है या फोटो नहीं है।');
-                photoInput.value = ''; photoBase64 = '';
-            };
-            img.src = e.target.result;
-        };
-        reader.readAsDataURL(file);
-    });
-}
-
 const signInput = document.getElementById('studentSignature');
 const signPreview = document.getElementById('signaturePreview');
-if (signInput) {
-    signInput.addEventListener('change', function () {
-        const file = this.files[0];
-        if (!file) return;
 
-        // 1. Strict JPEG/JPG Check (Reject PNG and others)
-        const validTypes = ['image/jpeg', 'image/jpg'];
-        if (!validTypes.includes(file.type) || !/\.(jpe?g)$/i.test(file.name)) {
-            alert('कृपया केवल वैध JPEG / JPG हस्ताक्षर फाइल अपलोड करें। (PNG या अन्य फॉर्मेट मान्य नहीं है)');
-            this.value = ''; signatureBase64 = ''; return;
-        }
+const photoUploader = window.UhsFormUX ? window.UhsFormUX.setupSmartImageUpload({
+    type: 'photo',
+    fileInputId: 'studentPhoto',
+    previewElId: 'photoPreview',
+    onReady: (b64) => { photoBase64 = b64; },
+    onClear: () => { photoBase64 = ''; }
+}) : null;
 
-        // 2. Strict File Size Check: 5KB to 20KB
-        const sizeKB = file.size / 1024;
-        if (sizeKB < 5 || sizeKB > 20) {
-            alert(`हस्ताक्षर का आकार 5KB से 20KB के बीच होना चाहिए।\n(वर्तमान आकार: ${sizeKB.toFixed(1)} KB)`);
-            this.value = ''; signatureBase64 = ''; return;
-        }
+const signUploader = window.UhsFormUX ? window.UhsFormUX.setupSmartImageUpload({
+    type: 'signature',
+    fileInputId: 'studentSignature',
+    previewElId: 'signaturePreview',
+    onReady: (b64) => { signatureBase64 = b64; },
+    onClear: () => { signatureBase64 = ''; }
+}) : null;
 
-        const reader = new FileReader();
-        reader.onload = function (e) {
-            const img = new Image();
-            img.onload = function() {
-                signatureBase64 = e.target.result.split(',')[1];
-                signPreview.innerHTML = `<img src="${e.target.result}" alt="Signature" style="max-width: 100%; max-height: 100%; object-fit: contain;">`;
-            };
-            img.onerror = function() {
-                alert('यह फाइल करप्ट है या हस्ताक्षर नहीं है।');
-                signInput.value = ''; signatureBase64 = '';
-            };
-            img.src = e.target.result;
-        };
-        reader.readAsDataURL(file);
-    });
+let regDraftCtrl = null;
+
+function notifyRegError(el, msg) {
+    if (window.UhsFormUX) {
+        if (el) window.UhsFormUX.scrollToInvalidField(el, msg);
+        else window.UhsFormUX.showToast(msg, 'error');
+    } else {
+        alert(msg);
+        if (el && el.focus) el.focus();
+    }
 }
 
 // Validation inputs
@@ -165,23 +122,26 @@ if (signInput) {
     }
 });
 
-// Live visual feedback for Aadhaar validation
-const aadhaarInput = document.getElementById('aadhaar');
-if (aadhaarInput) {
-    aadhaarInput.addEventListener('blur', function () {
-        const val = this.value.trim();
-        if (val.length === 12) {
-            if (Verhoeff.validate(val)) {
-                this.style.borderColor = '#10b981';
-            } else {
-                this.style.borderColor = '#ef4444';
-            }
-        } else if (val.length > 0) {
-            this.style.borderColor = '#ef4444';
-        } else {
-            this.style.borderColor = '';
-        }
+// Live inline validation & IFSC Auto-Fill
+if (window.UhsFormUX) {
+    window.UhsFormUX.setupIfscLookup({
+        ifscInputId: 'bankIFSC',
+        bankNameInputId: 'bankName',
+        uppercaseBankName: false
     });
+
+    const regAadhaarValidator = (val, isBlur) => {
+        if (val.length < 12) return isBlur ? { state: 'invalid', text: '❌ आधार 12 अंकों का होना चाहिए' } : { state: 'neutral', text: `${val.length}/12 अंक` };
+        return Verhoeff.validate(val)
+            ? { state: 'valid', text: '✅ वैध आधार संख्या' }
+            : { state: 'invalid', text: '❌ अमान्य आधार संख्या (Checksum Failed)' };
+    };
+    window.UhsFormUX.attachInlineValidation('aadhaar', regAadhaarValidator);
+    window.UhsFormUX.attachInlineValidation('downloadAadhaar', regAadhaarValidator);
+    window.UhsFormUX.attachInlineValidation('mobile', (v, b) => v.length < 10 ? (b ? { state: 'invalid', text: '❌ मोबाइल नंबर 10 अंकों का होना चाहिए' } : { state: 'neutral', text: `${v.length}/10 अंक` }) : { state: 'valid', text: '✅ सही मोबाइल नंबर' });
+    window.UhsFormUX.attachInlineValidation('pinCode', (v, b) => v.length < 6 ? (b ? { state: 'invalid', text: '❌ पिन कोड 6 अंकों का होना चाहिए' } : { state: 'neutral', text: `${v.length}/6 अंक` }) : { state: 'valid', text: '✅ सही पिन कोड' });
+    window.UhsFormUX.attachInlineValidation('bankAccount', (v, b) => v.length < 9 ? (b ? { state: 'invalid', text: '❌ खाता संख्या कम से कम 9 अंकों की होनी चाहिए' } : { state: 'neutral', text: `${v.length} अंक` }) : { state: 'valid', text: '✅ मान्य खाता संख्या' });
+    window.UhsFormUX.attachInlineValidation('apaarId', (v, b) => v.length < 12 ? (b ? { state: 'invalid', text: '❌ APAAR ID 12 अंकों की होनी चाहिए' } : { state: 'neutral', text: `${v.length}/12 अंक` }) : { state: 'valid', text: '✅ सही APAAR ID' });
 }
 
 const bankIFSC = document.getElementById('bankIFSC');
@@ -217,17 +177,18 @@ if(bankName) {
     }
 });
 
-// Email strict input and blur validation
+// Email strict input and non-blocking inline validation
 const emailF = document.getElementById('email');
 if(emailF) {
     emailF.addEventListener('input', function() {
         this.value = this.value.replace(/[^a-zA-Z0-9.@_-]/g, '');
     });
-    emailF.addEventListener('blur', function() {
-        if(this.value && !this.value.includes('@')) {
-            alert('Please enter a valid email.');
-        }
-    });
+    if (window.UhsFormUX) {
+        window.UhsFormUX.attachInlineValidation('email', (val, isBlur) => {
+            if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)) return { state: 'valid', text: '✅ सही ईमेल' };
+            return isBlur ? { state: 'invalid', text: '❌ कृपया सही ईमेल पता दर्ज करें (उदा. name@gmail.com)' } : { state: 'neutral', text: '' };
+        });
+    }
 }
 
 // ── Uniform DD/MM/YYYY Date Formatter & Input Mask ──────────────────────────
@@ -506,6 +467,33 @@ document.getElementById('btnFetchStudent').addEventListener('click', async () =>
             fetchMsg.textContent = "विद्यार्थी मिल गया! कृपया शेष विवरण भरें।";
             fetchMsg.style.color = "#10b981";
             updateProgressStep(2);
+
+            // Auto-fill Bank Name if student record already has IFSC
+            const ifscEl = document.getElementById('bankIFSC');
+            const bankEl = document.getElementById('bankName');
+            if (ifscEl && ifscEl.value.trim().length === 11 && bankEl && !bankEl.value.trim()) {
+                ifscEl.dispatchEvent(new Event('blur'));
+            }
+
+            // Initialize per-student auto-save draft (fills only empty fields so SchoolDB data is preserved)
+            if (window.UhsFormUX) {
+                const stKey = (data.student.studentCode || `${data.student.className}_${data.student.rollNo}`).replace(/[^\w-]/g, '_');
+                const oldBar = document.querySelector('.ux-draft-bar');
+                if (oldBar) oldBar.remove();
+                regDraftCtrl = window.UhsFormUX.setupAutoDraft({
+                    storageKey: `uhs_reg_draft_v1_${stKey}`,
+                    formSelector: '#registrationForm',
+                    mountBeforeSelector: '#registrationDetails',
+                    onlyFillEmpty: true,
+                    fieldIds: [
+                        'aadhaar', 'mobile', 'bankName', 'bankAccount', 'bankIFSC',
+                        'apaarId', 'email', 'caste', 'religion', 'maritalStatus', 'medium',
+                        'differentlyAbled', 'visuallyImpaired', 'mark1', 'mark2',
+                        'address', 'townCity', 'district', 'pinCode'
+                    ]
+                });
+                if (regDraftCtrl) regDraftCtrl.restore();
+            }
         } else {
             document.getElementById('registrationDetails').style.display = 'none';
             fetchMsg.textContent = data.error || data.message || "आप फॉर्म भरने के योग्य नहीं हैं या विवरण सुलभ नहीं है। (You are not eligible or details not found.)";
@@ -759,31 +747,48 @@ document.getElementById('registrationForm').addEventListener('submit', (e) => {
     }
     if (!fetchedStudentData) return;
 
-    const aadhaarVal = document.getElementById('aadhaar')?.value?.trim();
+    const aadhaarEl = document.getElementById('aadhaar');
+    const aadhaarVal = aadhaarEl?.value?.trim();
     if (!aadhaarVal || !Verhoeff.validate(aadhaarVal)) {
-        alert("कृपया 12 अंकों का वैध आधार नंबर दर्ज करें (Invalid Aadhaar - Checksum Failed)।\n\nकृपया आधार कार्ड देखकर सही नंबर भरें।");
-        document.getElementById('aadhaar')?.focus();
-        return;
-    }
-    
-    if (!photoBase64 || !signatureBase64) {
-        alert("कृपया फोटो और हस्ताक्षर अपलोड करें।");
-        return;
-    }
-    
-    const subs = getSelectedSubjects();
-    const reqCount = document.querySelectorAll('.subject-select[required]').length;
-    let actualSelected = document.querySelectorAll('.subject-select');
-    let selectedCount = Array.from(actualSelected).filter(s => s.hasAttribute('required') && s.value && s.value !== "NONE").length;
-    
-    if (selectedCount < reqCount) {
-        alert("कृपया सभी अनिवार्य विषय चुनें।");
+        notifyRegError(aadhaarEl, "कृपया 12 अंकों का वैध आधार नंबर दर्ज करें (Invalid Aadhaar - Checksum Failed)।");
         return;
     }
 
+    const mobileEl = document.getElementById('mobile');
+    if (!/^\d{10}$/.test(mobileEl?.value?.trim() || '')) {
+        notifyRegError(mobileEl, "कृपया 10 अंकों का सही मोबाइल नंबर दर्ज करें।");
+        return;
+    }
+
+    const ifscEl = document.getElementById('bankIFSC');
+    if (!/^[A-Z]{4}0[A-Z0-9]{6}$/.test((ifscEl?.value?.trim() || '').toUpperCase())) {
+        notifyRegError(ifscEl, "कृपया सही 11 अंकों का IFSC कोड दर्ज करें (उदा. SBIN0001234)।");
+        return;
+    }
+
+    const reqCount = document.querySelectorAll('.subject-select[required]').length;
+    const actualSelected = document.querySelectorAll('.subject-select');
+    const selectedCount = Array.from(actualSelected).filter(s => s.hasAttribute('required') && s.value && s.value !== "NONE").length;
+    if (selectedCount < reqCount) {
+        notifyRegError(document.getElementById('subjectGrid'), "कृपया सभी अनिवार्य विषय चुनें।");
+        return;
+    }
+
+    const subs = getSelectedSubjects();
     const uniqueSubs = new Set(subs);
     if (uniqueSubs.size !== subs.length) {
-        alert("विषय दोहराए नहीं जा सकते।");
+        notifyRegError(document.getElementById('subjectGrid'), "विषय दोहराए नहीं जा सकते। कृपया अलग-अलग विषय चुनें।");
+        return;
+    }
+
+    if (!photoBase64) {
+        if (photoUploader) photoUploader.focusContainer();
+        notifyRegError(null, "कृपया छात्र का पासपोर्ट फोटो अपलोड करें।");
+        return;
+    }
+    if (!signatureBase64) {
+        if (signUploader) signUploader.focusContainer();
+        notifyRegError(null, "कृपया छात्र का हस्ताक्षर अपलोड करें।");
         return;
     }
 
@@ -920,6 +925,10 @@ document.getElementById('confirmSubmitBtn').addEventListener('click', async () =
         if (data.success) {
             const regId = data.regId || (payload.studentName.replace(/[^A-Za-z]/g, '').substring(0, 4).toUpperCase() + payload.rollNo);
             document.getElementById('successRegId').textContent = regId;
+            if (window.UhsFormUX) {
+                window.UhsFormUX.attachCopyIdButton(document.getElementById('regCopyIdWrap'), regId);
+            }
+            if (regDraftCtrl) regDraftCtrl.clearDraft();
             document.getElementById('successModal').style.display = 'block';
             updateProgressStep(3);
 

@@ -4,7 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Online Admission Form - UHS Kaparpura</title>
-    <link rel="stylesheet" href="admission.css">
+    <link rel="stylesheet" href="admission.css?v=2.0.0">
+    <link rel="stylesheet" href="form-ux.css?v=1.0.0">
 </head>
 <body>
 
@@ -44,7 +45,16 @@
     </div>
 
     <div id="newAdmissionContainer">
-    <form id="admissionForm">
+    <div id="admissionProgressBar" class="ux-progress-sticky" style="display:none;">
+        <div class="ux-progress-label">
+            <span>📋 नामांकन प्रपत्र प्रगति (Form Completion)</span>
+            <span id="admissionProgressPct">0%</span>
+        </div>
+        <div class="ux-progress-track">
+            <div class="ux-progress-fill" id="admissionProgressFill"></div>
+        </div>
+    </div>
+    <form id="admissionForm" novalidate>
 
         <section class="form-section" id="classSection">
             <h3>नामांकन कक्षा का चयन</h3>
@@ -329,23 +339,23 @@
             <div class="grid-2">
                 <div class="photo-box">
                     <label>छात्र का फोटो <span style="color:red">*</span></label>
-                    <p class="upload-note">पासपोर्ट आकार फोटो (3.5cm × 3.0cm)<br>फाइल आकार: 50KB से 100KB</p>
+                    <p class="upload-note">किसी भी साइज की पासपोर्ट फोटो चुनें या कैमरा से खींचें — पोर्टल स्वतः क्रॉप व 40–100KB JPG में तैयार कर देगा।</p>
                     <div id="photoPreview">फोटो यहाँ दिखाई देगा</div>
-                    <input type="file" id="studentPhoto" accept="image/jpeg,image/jpg,image/png" required>
+                    <input type="file" id="studentPhoto" accept="image/*">
                 </div>
                 <div class="photo-box">
                     <label>छात्र का हस्ताक्षर <span style="color:red">*</span></label>
-                    <p class="upload-note">हस्ताक्षर (3.5cm × 1.1cm)<br>फाइल आकार: 5KB से 20KB</p>
+                    <p class="upload-note">सफेद कागज पर हस्ताक्षर की फोटो चुनें या कैमरा से खींचें — पोर्टल स्वतः साफ़ व 5–20KB JPG में तैयार कर देगा।</p>
                     <div id="signaturePreview">हस्ताक्षर यहाँ दिखाई देगा</div>
-                    <input type="file" id="studentSignature" accept="image/jpeg,image/jpg,image/png" required>
+                    <input type="file" id="studentSignature" accept="image/*">
                 </div>
             </div>
         </section>
 
         <div class="form-actions" id="formActions" style="display:none;">
-            <button type="button" id="previewBtn">👁 आवेदन पूर्वावलोकन</button>
-            <button type="submit" id="submitBtn">✅ आवेदन जमा करें</button>
-            <button type="reset">🗑 सभी जानकारी हटाएँ</button>
+            <button type="button" id="previewBtn">👁 आवेदन पूर्वावलोकन (Preview)</button>
+            <button type="submit" id="submitBtn">✅ आवेदन पूर्वावलोकन एवं जमा करें</button>
+            <button type="button" id="resetFormBtn">🗑 सभी जानकारी हटाएँ</button>
         </div>
     </form>
     </div>
@@ -481,12 +491,8 @@
 
         if (cls >= 9) {
             uploadSection.style.display = 'block';
-            photoField.required = true;
-            signatureField.required = true;
         } else {
             uploadSection.style.display = 'none';
-            photoField.required = false;
-            signatureField.required = false;
         }
 
         if (cls === 1) {
@@ -594,6 +600,22 @@
     updateBankFields();
 })();
 </script>
-<script src="admission.js"></script>
+<!-- Inline Admission Preview & Confirm Modal -->
+<div id="admissionPreviewModal" class="ux-modal-overlay">
+    <div class="ux-modal-card">
+        <div class="ux-modal-header">
+            <h2 style="margin:0;font-size:1.35rem;">👁️ नामांकन आवेदन पूर्वावलोकन (Preview Application)</h2>
+            <p style="margin:4px 0 0;opacity:0.9;font-size:0.88rem;">कृपया अंतिम रूप से जमा करने से पहले सभी जानकारी ध्यानपूर्वक जांच लें।</p>
+        </div>
+        <div class="ux-modal-body" id="admissionPreviewBody"></div>
+        <div class="ux-modal-footer">
+            <button type="button" id="admEditBtn" class="ux-btn-cancel">✏️ संशोधन करें (Edit)</button>
+            <button type="button" id="admConfirmSubmitBtn" class="ux-btn-apply">✅ पुष्टि करें और जमा करें (Confirm &amp; Submit)</button>
+        </div>
+    </div>
+</div>
+
+<script src="form-ux.js?v=1.0.0"></script>
+<script src="admission.js?v=2.0.0"></script>
 </body>
 </html>

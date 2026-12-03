@@ -94,6 +94,7 @@ function showSuccessModal(applicationId, studentName = '', admissionClass = '') 
                 <div style="background:#f0fdf4;border:2px dashed #34d399;border-radius:12px;padding:16px;margin-bottom:20px;">
                     <div style="font-size:0.8rem;color:#047857;font-weight:700;text-transform:uppercase;letter-spacing:1px;">Application ID</div>
                     <div style="font-size:1.8rem;font-weight:800;color:#065f46;margin-top:4px;letter-spacing:1px;">${applicationId}</div>
+                    <div id="admCopyIdWrap"></div>
                     <div style="font-size:0.95rem;color:#1e293b;font-weight:600;margin-top:8px;">${studentName} (Class ${admissionClass})</div>
                 </div>
 
@@ -116,6 +117,11 @@ function showSuccessModal(applicationId, studentName = '', admissionClass = '') 
         </div>`;
     document.body.appendChild(modal);
 
+    const copyWrap = document.getElementById('admCopyIdWrap');
+    if (copyWrap && window.UhsFormUX) {
+        window.UhsFormUX.attachCopyIdButton(copyWrap, applicationId);
+    }
+
     const printBtn = document.getElementById('printReceiptBtn');
     if (printBtn) {
         printBtn.addEventListener('click', () => {
@@ -129,290 +135,421 @@ function showSuccessModal(applicationId, studentName = '', admissionClass = '') 
     }
 }
 
-// Photo Preview & Strict Image Validation
+// Smart Photo & Signature Upload Studio (Any image size/format -> Interactive Crop + Auto JPEG)
 const photoInput = document.getElementById('studentPhoto');
 const photoPreview = document.getElementById('photoPreview');
-if (photoInput) {
-    photoInput.addEventListener('change', function () {
-        const file = this.files[0];
-        if (!file) return;
-
-        // 1. Strict JPEG/JPG Check (Reject PNG and others)
-        const validTypes = ['image/jpeg', 'image/jpg'];
-        if (!validTypes.includes(file.type) || !/\.(jpe?g)$/i.test(file.name)) {
-            alert('कृपया केवल .jpg या .jpeg प्रारूप में वैध फोटो अपलोड करें (PNG या PDF मान्य नहीं है)।');
-            this.value = ''; return;
-        }
-
-        const sizeKB = file.size / 1024;
-        if (sizeKB < 40 || sizeKB > 100) {
-            alert('फोटो का आकार 40KB से 100KB के बीच होना चाहिए।');
-            this.value = ''; return;
-        }
-
-        // 2. Render Check (Blocks fake/renamed files)
-        const reader = new FileReader();
-        reader.onload = function (e) {
-            const img = new Image();
-            img.onload = function() { // It's a real, renderable image!
-                photoBase64 = e.target.result.split(',')[1];
-                photoPreview.innerHTML = `<img src="${e.target.result}" alt="Photo">`;
-            };
-            img.onerror = function() { // It failed to render (corrupt or fake file)
-                alert('यह फाइल करप्ट है या फोटो नहीं है। कृपया सही इमेज अपलोड करें।');
-                photoInput.value = '';
-            };
-            img.src = e.target.result;
-        };
-        reader.readAsDataURL(file);
-    });
-}
-
-// Signature Preview & Strict Image Validation
 const signInput = document.getElementById('studentSignature');
 const signPreview = document.getElementById('signaturePreview');
-if (signInput) {
-    signInput.addEventListener('change', function () {
-        const file = this.files[0];
-        if (!file) return;
 
-        // 1. Strict JPEG/JPG Check
-        const validTypes = ['image/jpeg', 'image/jpg'];
-        if (!validTypes.includes(file.type) || !/\.(jpe?g)$/i.test(file.name)) {
-            alert('कृपया केवल .jpg या .jpeg प्रारूप में वैध हस्ताक्षर अपलोड करें।');
-            this.value = ''; return;
+const photoUploader = window.UhsFormUX ? window.UhsFormUX.setupSmartImageUpload({
+    type: 'photo',
+    fileInputId: 'studentPhoto',
+    previewElId: 'photoPreview',
+    onReady: (b64) => {
+        photoBase64 = b64;
+        updateAdmissionProgress();
+    },
+    onClear: () => {
+        photoBase64 = '';
+        updateAdmissionProgress();
+    }
+}) : null;
+
+const signUploader = window.UhsFormUX ? window.UhsFormUX.setupSmartImageUpload({
+    type: 'signature',
+    fileInputId: 'studentSignature',
+    previewElId: 'signaturePreview',
+    onReady: (b64) => {
+        signatureBase64 = b64;
+        updateAdmissionProgress();
+    },
+    onClear: () => {
+        signatureBase64 = '';
+        updateAdmissionProgress();
+    }
+}) : null;
+
+const UX_NOTIFY = (el, msg) => {
+    if (window.UhsFormUX) {
+        if (el) window.UhsFormUX.scrollToInvalidField(el, msg);
+        else window.UhsFormUX.showToast(msg, 'error');
+    } else {
+        alert(msg);
+        if (el && el.focus) el.focus();
+    }
+};
+
+let pendingAdmissionPayload = null;
+
+function validateAndBuildAdmissionPayload() {
+    if (!isAdmissionOpen) {
+        UX_NOTIFY(null, 'ऑनलाइन नामांकन वर्तमान में बंद है (Online Admission is currently closed)।');
+        return null;
+    }
+
+    const clsEl = document.getElementById('admissionClass');
+    const clsSelected = parseInt(clsEl?.value || '0', 10);
+    if (!clsSelected) {
+        UX_NOTIFY(clsEl, 'कृपया नामांकन के लिए कक्षा चुनें।');
+        return null;
+    }
+
+    const streamEl = document.getElementById('stream');
+    const stream = streamEl?.value || '';
+    if ((clsSelected === 11 || clsSelected === 12) && !stream) {
+        UX_NOTIFY(streamEl, 'कृपया कक्षा XI/XII के लिए संकाय (Arts/Science) चुनें।');
+        return null;
+    }
+
+    const aadhaarEl = document.getElementById('studentAadhaar');
+    const aadhaar = aadhaarEl?.value.trim() || '';
+    if (clsSelected !== 1) {
+        if (!aadhaar) {
+            UX_NOTIFY(aadhaarEl, 'कृपया विद्यार्थी का 12 अंकों का आधार नंबर दर्ज करें।');
+            return null;
         }
-
-        const sizeKB = file.size / 1024;
-        if (sizeKB < 5 || sizeKB > 20) {
-            alert('हस्ताक्षर का आकार 5KB से 20KB के बीच होना चाहिए।');
-            this.value = ''; return;
+        if (!Verhoeff.validate(aadhaar)) {
+            UX_NOTIFY(aadhaarEl, 'कृपया विद्यार्थी का 12 अंकों का वैध आधार नंबर दर्ज करें (Invalid Aadhaar - Checksum Failed)।');
+            return null;
         }
+    } else if (aadhaar && !Verhoeff.validate(aadhaar)) {
+        UX_NOTIFY(aadhaarEl, 'यदि आधार संख्या दर्ज की गई है तो वह वैध 12 अंकों की होनी चाहिए (Invalid Aadhaar)।');
+        return null;
+    }
 
-        // 2. Render Check (Blocks fake/renamed files)
-        const reader = new FileReader();
-        reader.onload = function (e) {
-            const img = new Image();
-            img.onload = function() { // It's a real, renderable image!
-                signatureBase64 = e.target.result.split(',')[1];
-                signPreview.innerHTML = `<img src="${e.target.result}" alt="Signature">`;
-            };
-            img.onerror = function() { // It failed to render (corrupt or fake file)
-                alert('यह फाइल करप्ट है या हस्ताक्षर नहीं है। कृपया सही इमेज अपलोड करें।');
-                signInput.value = '';
-            };
-            img.src = e.target.result;
-        };
-        reader.readAsDataURL(file);
+    const penEl = document.getElementById('penNumber');
+    const pen = penEl?.value.trim() || '';
+    if (pen && !/^\d{11}$/.test(pen)) {
+        UX_NOTIFY(penEl, 'यदि PEN संख्या दर्ज की गई है तो वह 11 अंकों की होनी चाहिए।');
+        return null;
+    }
+
+    const apaarEl = document.getElementById('apaarId');
+    const apaarId = apaarEl?.value.trim() || '';
+    if (apaarId && !/^\d{12}$/.test(apaarId)) {
+        UX_NOTIFY(apaarEl, 'यदि APAAR ID दर्ज की गई है तो वह 12 अंकों की होनी चाहिए।');
+        return null;
+    }
+
+    const eshikEl = document.getElementById('eshikshakoshId');
+    const eshikshakoshId = eshikEl?.value.trim() || '';
+    if (eshikshakoshId && !/^\d{15}$/.test(eshikshakoshId)) {
+        UX_NOTIFY(eshikEl, 'यदि ई-शिक्षाकोष ID दर्ज की गई है तो वह 15 अंकों की होनी चाहिए।');
+        return null;
+    }
+
+    const studentNameEl = document.getElementById('studentNameEnglish');
+    const dobEl = document.getElementById('dob');
+    const genderEl = document.getElementById('gender');
+    const categoryEl = document.getElementById('category');
+    const religionEl = document.getElementById('religion');
+
+    if (!studentNameEl?.value.trim()) { UX_NOTIFY(studentNameEl, 'कृपया विद्यार्थी का नाम दर्ज करें।'); return null; }
+    if (!dobEl?.value) { UX_NOTIFY(dobEl, 'कृपया जन्म तिथि चुनें।'); return null; }
+    if (!genderEl?.value) { UX_NOTIFY(genderEl, 'कृपया लिंग चुनें।'); return null; }
+    if (!categoryEl?.value) { UX_NOTIFY(categoryEl, 'कृपया सामाजिक श्रेणी चुनें।'); return null; }
+    if (!religionEl?.value) { UX_NOTIFY(religionEl, 'कृपया धर्म चुनें।'); return null; }
+
+    const motherEl = document.getElementById('motherName');
+    const fatherEl = document.getElementById('fatherName');
+    const parentAadhaarTypeEl = document.getElementById('parentAadhaarType');
+    const parentAadhaarEl = document.getElementById('parentAadhaar');
+    const mobileEl = document.getElementById('mobile');
+
+    if (!motherEl?.value.trim()) { UX_NOTIFY(motherEl, 'कृपया माता का नाम दर्ज करें।'); return null; }
+    if (!fatherEl?.value.trim()) { UX_NOTIFY(fatherEl, 'कृपया पिता का नाम दर्ज करें।'); return null; }
+
+    const parentAadhaarType = parentAadhaarTypeEl?.value || '';
+    if (!parentAadhaarType) { UX_NOTIFY(parentAadhaarTypeEl, 'कृपया चुनें कि आधार संख्या पिता या माता में से किसकी है।'); return null; }
+
+    const parentAadhaar = parentAadhaarEl?.value.trim() || '';
+    if (!parentAadhaar || !Verhoeff.validate(parentAadhaar)) {
+        UX_NOTIFY(parentAadhaarEl, 'कृपया अभिभावक (माता/पिता) का 12 अंकों का वैध आधार नंबर दर्ज करें (Invalid Parent Aadhaar)।');
+        return null;
+    }
+
+    const mobile = mobileEl?.value.trim() || '';
+    if (!/^\d{10}$/.test(mobile)) {
+        UX_NOTIFY(mobileEl, 'कृपया 10 अंकों का सही मोबाइल नंबर दर्ज करें।');
+        return null;
+    }
+
+    const addressEl = document.getElementById('address');
+    const pinEl = document.getElementById('pinCode');
+    const address = addressEl?.value.trim() || '';
+    const pinCode = pinEl?.value.trim() || '';
+    if (!address) { UX_NOTIFY(addressEl, 'स्थायी पता भरना अनिवार्य है।'); return null; }
+    if (!/^\d{6}$/.test(pinCode)) { UX_NOTIFY(pinEl, 'कृपया 6 अंकों का सही PIN Code दर्ज करें।'); return null; }
+
+    const distanceEl = document.getElementById('distance');
+    const cwsnEl = document.getElementById('cwsn');
+    const incomeEl = document.getElementById('income');
+    const bloodEl = document.getElementById('bloodGroup');
+    const heightEl = document.getElementById('height');
+    const weightEl = document.getElementById('weight');
+
+    const distance = distanceEl?.value;
+    const cwsn = cwsnEl?.value;
+    const income = incomeEl?.value;
+    const bloodGroup = bloodEl?.value;
+    const heightVal = heightEl?.value;
+    const weightVal = weightEl?.value;
+
+    if (!distance) { UX_NOTIFY(distanceEl, 'कृपया विद्यालय से दूरी चुनें।'); return null; }
+    if (!cwsn) { UX_NOTIFY(cwsnEl, 'कृपया CWSN विकल्प चुनें।'); return null; }
+    if (!income) { UX_NOTIFY(incomeEl, 'कृपया वार्षिक आय विकल्प चुनें।'); return null; }
+    if (!bloodGroup) { UX_NOTIFY(bloodEl, 'कृपया रक्त समूह चुनें।'); return null; }
+
+    const height = parseInt(heightVal, 10);
+    const weight = parseInt(weightVal, 10);
+    if (isNaN(height) || height < 50 || height > 220) { UX_NOTIFY(heightEl, 'लंबाई 50 से 220 CM के बीच होनी चाहिए।'); return null; }
+    if (isNaN(weight) || weight < 5 || weight > 150) { UX_NOTIFY(weightEl, 'वजन 5 से 150 KG के बीच होना चाहिए।'); return null; }
+
+    const udiseEl = document.getElementById('previousUdise');
+    const previousUdise = udiseEl?.value.trim() || '';
+    if (clsSelected !== 1 && !/^\d{11}$/.test(previousUdise)) {
+        UX_NOTIFY(udiseEl, 'पूर्व विद्यालय का UDISE कोड 11 अंकों का होना अनिवार्य है।');
+        return null;
+    }
+    if (clsSelected === 1 && previousUdise && !/^\d{11}$/.test(previousUdise)) {
+        UX_NOTIFY(udiseEl, 'यदि UDISE कोड दर्ज किया गया है तो वह 11 अंकों का होना चाहिए।');
+        return null;
+    }
+
+    const accEl = document.getElementById('accountNumber');
+    const ifscEl = document.getElementById('ifsc');
+    const bankEl = document.getElementById('bankName');
+    const holderEl = document.getElementById('accountHolder');
+    const relEl = document.getElementById('accountHolderRelation');
+
+    const accountNumber = accEl?.value.trim() || '';
+    const ifsc = ifscEl?.value.trim() || '';
+    const bankName = bankEl?.value.trim() || '';
+    const accountHolder = holderEl?.value.trim() || '';
+    const relation = relEl?.value || '';
+
+    if (!/^\d{9,18}$/.test(accountNumber)) {
+        UX_NOTIFY(accEl, 'कृपया 9 से 18 अंकों का सही बैंक खाता संख्या दर्ज करें।');
+        return null;
+    }
+    if (!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(ifsc.toUpperCase())) {
+        UX_NOTIFY(ifscEl, 'कृपया सही IFSC कोड दर्ज करें। (उदाहरण: SBIN0001234)');
+        return null;
+    }
+    if (!bankName) { UX_NOTIFY(bankEl, 'कृपया बैंक का नाम दर्ज करें।'); return null; }
+    if (!accountHolder) { UX_NOTIFY(holderEl, 'कृपया खाताधारक का नाम दर्ज करें।'); return null; }
+    if (clsSelected < 9 && !relation) {
+        UX_NOTIFY(relEl, 'खाताधारक का विद्यार्थी से संबंध चुनना अनिवार्य है।');
+        return null;
+    }
+
+    const declEl = document.getElementById('declaration');
+    if (!declEl?.checked) {
+        UX_NOTIFY(declEl, 'कृपया घोषणा पत्र स्वीकार करें।');
+        return null;
+    }
+
+    if (clsSelected >= 9) {
+        if (!photoBase64) {
+            if (photoUploader) photoUploader.focusContainer();
+            UX_NOTIFY(null, 'कृपया छात्र का पासपोर्ट फोटो अपलोड करें।');
+            return null;
+        }
+        if (!signatureBase64) {
+            if (signUploader) signUploader.focusContainer();
+            UX_NOTIFY(null, 'कृपया छात्र का हस्ताक्षर अपलोड करें।');
+            return null;
+        }
+    }
+
+    return {
+        status: "Pending",
+        admissionClass: clsSelected,
+        stream: stream,
+        penNumber: pen,
+        apaarId: apaarId,
+        studentAadhaar: aadhaar,
+        eshikshakoshId: eshikshakoshId,
+        studentNameEnglish: studentNameEl.value.trim(),
+        dob: dobEl.value,
+        gender: genderEl.value,
+        fatherName: fatherEl.value.trim(),
+        motherName: motherEl.value.trim(),
+        parentAadhaarType: parentAadhaarType,
+        parentAadhaar: parentAadhaar,
+        mobile: mobile,
+        category: categoryEl.value,
+        religion: religionEl.value,
+        address: address,
+        pinCode: pinCode,
+        distance: distance,
+        cwsn: cwsn,
+        income: income,
+        bloodGroup: bloodGroup,
+        height: height,
+        weight: weight,
+        previousUdise: previousUdise || (clsSelected === 1 ? 'Not Applicable' : ''),
+        accountNumber: accountNumber,
+        ifsc: ifsc.toUpperCase(),
+        bankName: bankName,
+        accountHolder: accountHolder,
+        accountHolderRelation: relation,
+        photo: clsSelected >= 9 ? photoBase64 : '',
+        signature: clsSelected >= 9 ? signatureBase64 : ''
+    };
+}
+
+function openInlineAdmissionPreview(payload) {
+    const modal = document.getElementById('admissionPreviewModal');
+    const body = document.getElementById('admissionPreviewBody');
+    if (!modal || !body) return false;
+
+    const previewFields = {
+        'कक्षा (Class)': `Class ${payload.admissionClass}${payload.stream ? ' (' + payload.stream + ')' : ''}`,
+        'विद्यार्थी का नाम': payload.studentNameEnglish,
+        'जन्म तिथि (DOB)': payload.dob,
+        'लिंग / श्रेणी / धर्म': `${payload.gender} / ${payload.category} / ${payload.religion}`,
+        'माता का नाम': payload.motherName,
+        'पिता का नाम': payload.fatherName,
+        'विद्यार्थी आधार': payload.studentAadhaar || 'N/A',
+        'अभिभावक आधार': `${payload.parentAadhaar} (${payload.parentAadhaarType})`,
+        'मोबाइल संख्या': payload.mobile,
+        'पता एवं पिन कोड': `${payload.address}, PIN: ${payload.pinCode}`,
+        'बैंक खाता संख्या': payload.accountNumber,
+        'IFSC / बैंक': `${payload.ifsc} • ${payload.bankName}`,
+        'खाताधारक': payload.accountHolder,
+        'पूर्व विद्यालय UDISE': payload.previousUdise
+    };
+
+    let html = `<div class="ux-preview-grid">`;
+    for (const [label, val] of Object.entries(previewFields)) {
+        html += `<div class="ux-preview-item"><div class="ux-preview-label">${label}</div><div class="ux-preview-value">${val || '-'}</div></div>`;
+    }
+    html += `</div>`;
+
+    if (payload.admissionClass >= 9) {
+        const photoSrc = photoPreview?.querySelector('img')?.src || `data:image/jpeg;base64,${photoBase64}`;
+        const signSrc = signPreview?.querySelector('img')?.src || `data:image/jpeg;base64,${signatureBase64}`;
+        html += `
+            <div style="display:flex;gap:24px;justify-content:center;align-items:flex-end;flex-wrap:wrap;margin-top:18px;">
+                <div style="text-align:center;">
+                    <div style="font-size:0.8rem;font-weight:700;color:#64748b;margin-bottom:6px;">फोटो (Photo)</div>
+                    <img src="${photoSrc}" style="height:115px;border:1px solid #cbd5e1;border-radius:6px;">
+                </div>
+                <div style="text-align:center;">
+                    <div style="font-size:0.8rem;font-weight:700;color:#64748b;margin-bottom:6px;">हस्ताक्षर (Signature)</div>
+                    <img src="${signSrc}" style="height:52px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;padding:4px;">
+                </div>
+            </div>`;
+    }
+
+    body.innerHTML = html;
+    modal.style.display = 'block';
+    return true;
+}
+
+function submitAdmissionFinal(payload) {
+    const submitBtn = document.getElementById('submitBtn');
+    const confirmBtn = document.getElementById('admConfirmSubmitBtn');
+    if (submitBtn) submitBtn.disabled = true;
+    if (confirmBtn) confirmBtn.disabled = true;
+
+    showProgressModal('Validating form...');
+    updateProgress(20, 'Validating form...');
+    updateProgress(payload.admissionClass >= 9 ? 60 : 40, payload.admissionClass >= 9 ? 'Uploading photo, signature and saving application...' : 'Saving application...');
+
+    fetch(WEB_APP_URL + '?action=public.admission.submit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data.success) {
+            updateProgress(100, 'Application submitted successfully. Preparing admission receipt...');
+            hideProgressModal();
+            if (admissionDraftCtrl) admissionDraftCtrl.clearDraft();
+            showSuccessModal(data.applicationId, payload.studentNameEnglish, payload.admissionClass);
+
+            if (form) form.reset();
+            if (photoUploader) photoUploader.reset();
+            if (signUploader) signUploader.reset();
+            photoBase64 = ''; signatureBase64 = '';
+            pendingAdmissionPayload = null;
+            updateAccountHolderRules();
+            updateAdmissionProgress();
+        } else {
+            hideProgressModal();
+            if (data.duplicate) {
+                let msg = data.message || 'Admission already exists.';
+                if (data.applicationId) msg += `\n\nExisting Application ID: ${data.applicationId}`;
+                msg += '\n\nPlease use Download Existing Application.';
+                alert(msg);
+            } else {
+                UX_NOTIFY(null, data.message || 'डेटा जमा नहीं हुआ।');
+            }
+        }
+    })
+    .catch(err => {
+        console.error(err);
+        hideProgressModal();
+        UX_NOTIFY(null, 'Server Error. कृपया पुनः प्रयास करें।');
+    })
+    .finally(() => {
+        if (submitBtn) submitBtn.disabled = false;
+        if (confirmBtn) confirmBtn.disabled = false;
     });
 }
 
-// Form Validation
+// Form Submit -> Open Inline Preview & Confirm Modal
 const form = document.getElementById('admissionForm');
 if (form) {
     form.addEventListener('submit', function (e) {
         e.preventDefault();
-        if (!isAdmissionOpen) {
-            alert('ऑनलाइन नामांकन वर्तमान में बंद है (Online Admission is currently closed)।');
+        const payload = validateAndBuildAdmissionPayload();
+        if (!payload) return;
+        pendingAdmissionPayload = payload;
+        if (!openInlineAdmissionPreview(payload)) {
+            submitAdmissionFinal(payload);
+        }
+    });
+}
+
+const admEditBtn = document.getElementById('admEditBtn');
+if (admEditBtn) {
+    admEditBtn.addEventListener('click', () => {
+        const m = document.getElementById('admissionPreviewModal');
+        if (m) m.style.display = 'none';
+    });
+}
+
+const admConfirmSubmitBtn = document.getElementById('admConfirmSubmitBtn');
+if (admConfirmSubmitBtn) {
+    admConfirmSubmitBtn.addEventListener('click', () => {
+        const m = document.getElementById('admissionPreviewModal');
+        if (m) m.style.display = 'none';
+        if (pendingAdmissionPayload) {
+            submitAdmissionFinal(pendingAdmissionPayload);
+        }
+    });
+}
+
+const resetFormBtn = document.getElementById('resetFormBtn');
+if (resetFormBtn && form) {
+    resetFormBtn.addEventListener('click', () => {
+        if (!confirm('क्या आप वाकई फॉर्म की सभी भरी हुई जानकारी हटाना चाहते हैं? (Are you sure you want to clear all entered data?)')) {
             return;
         }
-        const clsSelected = parseInt(document.getElementById('admissionClass')?.value || '0', 10);
-        const pen = document.getElementById('penNumber').value.trim();
-        const aadhaar = document.getElementById('studentAadhaar').value.trim();
-        const mobile = document.getElementById('mobile').value.trim();
-        const parentAadhaar = document.getElementById('parentAadhaar')?.value.trim() || '';
-        const parentAadhaarType = document.getElementById('parentAadhaarType')?.value || '';
-        const stream = document.getElementById('stream')?.value || '';
-
-        const apaarId = document.getElementById('apaarId')?.value.trim();
-        if (apaarId && !/^\d{12}$/.test(apaarId)) {
-            alert('यदि APAAR ID दर्ज की गई है तो वह 12 अंकों की होनी चाहिए।'); return;
-        }
-
-        const eshikshakoshId = document.getElementById('eshikshakoshId')?.value.trim();
-        if (eshikshakoshId && !/^\d{15}$/.test(eshikshakoshId)) {
-            alert('यदि ई-शिक्षाकोष ID दर्ज की गई है तो वह 15 अंकों की होनी चाहिए।'); return;
-        }
-
-        if (clsSelected !== 1) {
-            if (!aadhaar) {
-                alert('कृपया विद्यार्थी का 12 अंकों का आधार नंबर दर्ज करें।'); return;
-            }
-            if (!Verhoeff.validate(aadhaar)) {
-                alert('कृपया विद्यार्थी का 12 अंकों का सही एवं वैध आधार नंबर दर्ज करें (Invalid Aadhaar - Checksum Failed).\n\nकृपया आधार कार्ड देखकर सही नंबर दर्ज करें।');
-                document.getElementById('studentAadhaar')?.focus();
-                return;
-            }
-        }
-        if (clsSelected === 1 && aadhaar) {
-            if (!Verhoeff.validate(aadhaar)) {
-                alert('यदि आधार संख्या दर्ज की गई है तो वह वैध 12 अंकों की होनी चाहिए (Invalid Aadhaar - Checksum Failed)।');
-                document.getElementById('studentAadhaar')?.focus();
-                return;
-            }
-        }
-
-        if (pen && !/^\d{11}$/.test(pen)) {
-            alert('यदि PEN संख्या दर्ज की गई है तो वह 11 अंकों की होनी चाहिए।'); return;
-        }
-
-        if (!parentAadhaar || !Verhoeff.validate(parentAadhaar)) {
-            alert('कृपया अभिभावक (माता/पिता) का 12 अंकों का सही एवं वैध आधार नंबर दर्ज करें (Invalid Parent Aadhaar).\n\nकृपया आधार कार्ड देखकर सही नंबर दर्ज करें।');
-            document.getElementById('parentAadhaar')?.focus();
-            return;
-        }
-
-        if (!parentAadhaarType) {
-            alert('कृपया चुनें कि आधार संख्या पिता या माता में से किसकी है।'); return;
-        }
-
-        if (!/^\d{10}$/.test(mobile)) {
-            alert('कृपया 10 अंकों का सही मोबाइल नंबर दर्ज करें।'); return;
-        }
-
-        const address = document.getElementById('address')?.value.trim();
-        const pinCode = document.getElementById('pinCode')?.value.trim();
-        if (!address || !pinCode) { alert('स्थायी पता एवं पिन कोड भरना अनिवार्य है।'); return; }
-        if (!/^\d{6}$/.test(pinCode)) { alert('कृपया 6 अंकों का सही PIN Code दर्ज करें।'); return; }
-
-        const distance = document.getElementById('distance')?.value;
-        const cwsn = document.getElementById('cwsn')?.value;
-        const income = document.getElementById('income')?.value;
-        const bloodGroup = document.getElementById('bloodGroup')?.value;
-        const heightVal = document.getElementById('height')?.value;
-        const weightVal = document.getElementById('weight')?.value;
-
-        if (!distance || !cwsn || !income || !bloodGroup || !heightVal || !weightVal) {
-            alert('सामाजिक एवं स्वास्थ्य विवरण के सभी फ़ील्ड भरना अनिवार्य है।'); return;
-        }
-
-        const height = parseInt(heightVal, 10);
-        const weight = parseInt(weightVal, 10);
-        if (isNaN(height) || height < 50 || height > 220) { alert('लंबाई 50 से 220 CM के बीच होनी चाहिए।'); return; }
-        if (isNaN(weight) || weight < 5 || weight > 150) { alert('वजन 5 से 150 KG के बीच होना चाहिए।'); return; }
-
-        const previousUdise = document.getElementById('previousUdise')?.value.trim();
-        if (clsSelected !== 1 && !/^\d{11}$/.test(previousUdise)) {
-            alert('पूर्व विद्यालय का UDISE कोड 11 अंकों का होना अनिवार्य है।'); return;
-        }
-        if (clsSelected === 1 && previousUdise && !/^\d{11}$/.test(previousUdise)) {
-            alert('यदि UDISE कोड दर्ज किया गया है तो वह 11 अंकों का होना चाहिए।'); return;
-        }
-
-        const accountNumber = document.getElementById('accountNumber')?.value.trim();
-        const ifsc = document.getElementById('ifsc')?.value.trim();
-        const bankName = document.getElementById('bankName')?.value.trim();
-        const accountHolder = document.getElementById('accountHolder')?.value.trim();
-
-        if ((clsSelected === 11 || clsSelected === 12) && !stream) {
-            alert('कृपया कक्षा XI/XII के लिए संकाय (Arts/Science) चुनें।'); return;
-        }
-
-        const relation = document.getElementById('accountHolderRelation')?.value || '';
-        if (!accountNumber || !ifsc || !bankName || !accountHolder) {
-            alert('बैंक खाता विवरण के सभी फ़ील्ड भरना अनिवार्य है।'); return;
-        }
-
-        if (!/^\d{9,18}$/.test(accountNumber)) {
-            alert('कृपया 9 से 18 अंकों का सही बैंक खाता संख्या दर्ज करें।'); return;
-        }
-
-        if (!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(ifsc.toUpperCase())) {
-            alert('कृपया सही IFSC कोड दर्ज करें। (उदाहरण: SBIN0001234)'); return;
-        }
-
-        if (clsSelected < 9 && !relation) {
-            alert('खाताधारक का विद्यार्थी से संबंध चुनना अनिवार्य है।'); return;
-        }
-
-        if (!document.getElementById('declaration').checked) {
-            alert('कृपया घोषणा पत्र स्वीकार करें।'); return;
-        }
-
-        if (clsSelected >= 9) {
-            if (!photoBase64) { alert('कृपया छात्र का फोटो अपलोड करें।'); return; }
-            if (!signatureBase64) { alert('कृपया छात्र का हस्ताक्षर अपलोड करें।'); return; }
-        }
-
-        const payload = {
-            status: "Pending",
-            admissionClass: clsSelected,
-            stream: stream,
-            penNumber: pen,
-            apaarId: apaarId,
-            studentAadhaar: aadhaar,
-            eshikshakoshId: eshikshakoshId,
-            studentNameEnglish: document.getElementById('studentNameEnglish')?.value || '',
-            dob: document.getElementById('dob')?.value || '',
-            gender: document.getElementById('gender')?.value || '',
-            fatherName: document.getElementById('fatherName')?.value || '',
-            motherName: document.getElementById('motherName')?.value || '',
-            parentAadhaarType: parentAadhaarType,
-            parentAadhaar: parentAadhaar,
-            mobile: mobile,
-            category: document.getElementById('category')?.value || '',
-            religion: document.getElementById('religion')?.value || '',
-            address: address,
-            pinCode: pinCode,
-            distance: distance,
-            cwsn: cwsn,
-            income: income,
-            bloodGroup: bloodGroup,
-            height: height,
-            weight: weight,
-            previousUdise: previousUdise || (clsSelected === 1 ? 'Not Applicable' : ''),
-            accountNumber: accountNumber,
-            ifsc: ifsc,
-            bankName: bankName,
-            accountHolder: accountHolder,
-            accountHolderRelation: relation,
-            photo: clsSelected >= 9 ? photoBase64 : '',
-            signature: clsSelected >= 9 ? signatureBase64 : ''
-        };
-
-        const submitBtn = document.getElementById('submitBtn');
-        if (submitBtn) submitBtn.disabled = true;
-        showProgressModal('Validating form...');
-        updateProgress(20, 'Validating form...');
-        updateProgress(clsSelected >= 9 ? 60 : 40, clsSelected >= 9 ? 'Uploading photo, signature and saving application...' : 'Saving application...');
-
-        fetch(WEB_APP_URL + '?action=public.admission.submit', {
-            method: 'POST',
-            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify(payload)
-        })
-        .then(res => res.json())
-        .then(data => {
-            if (data.success) {
-                updateProgress(100, 'Application submitted successfully. Preparing admission receipt...');
-                hideProgressModal();
-                showSuccessModal(data.applicationId, payload.studentNameEnglish, payload.admissionClass);
-
-                form.reset();
-                photoPreview.innerHTML = 'फोटो यहाँ दिखाई देगा';
-                signPreview.innerHTML = 'हस्ताक्षर यहाँ दिखाई देगा';
-                photoBase64 = ''; signatureBase64 = '';
-                if (photoInput) photoInput.value = '';
-                if (signInput) signInput.value = '';
-                updateAccountHolderRules();
-            } else {
-                hideProgressModal();
-                if (data.duplicate) {
-                    let msg = data.message || 'Admission already exists.';
-                    if (data.applicationId) msg += `\n\nExisting Application ID: ${data.applicationId}`;
-                    msg += '\n\nPlease use Download Existing Application.';
-                    alert(msg);
-                } else {
-                    alert(data.message || 'डेटा जमा नहीं हुआ।');
-                }
-            }
-        })
-        .catch(err => {
-            console.error(err);
-            hideProgressModal();
-            alert('Server Error. कृपया पुनः प्रयास करें।');
-        })
-        .finally(() => { if (submitBtn) submitBtn.disabled = false; });
+        form.reset();
+        if (photoUploader) photoUploader.reset();
+        if (signUploader) signUploader.reset();
+        if (admissionDraftCtrl) admissionDraftCtrl.clearDraft();
+        photoBase64 = ''; signatureBase64 = '';
+        pendingAdmissionPayload = null;
+        document.querySelectorAll('.ux-input-valid, .ux-input-invalid').forEach(el => el.classList.remove('ux-input-valid', 'ux-input-invalid'));
+        document.querySelectorAll('.ux-field-hint, .ux-ifsc-badge').forEach(el => { el.textContent = ''; });
+        updateAccountHolderRules();
+        updateAdmissionProgress();
     });
 }
 
@@ -493,12 +630,8 @@ function updateAccountHolderRules() {
     const cls = parseInt(admissionClassField?.value || '0', 10);
     if (cls >= 9) {
         if (uploadSection) uploadSection.style.display = 'block';
-        if (photoField) photoField.required = true;
-        if (signatureField) signatureField.required = true;
     } else {
         if (uploadSection) uploadSection.style.display = 'none';
-        if (photoField) photoField.required = false;
-        if (signatureField) signatureField.required = false;
     }
     if (cls === 11 || cls === 12) {
         if (streamBlock) streamBlock.style.display = 'block';
@@ -536,26 +669,101 @@ updateAccountHolderRules();
     }
 });
 
-// Live visual feedback for Aadhaar validation
-['studentAadhaar', 'parentAadhaar', 'searchAadhaar'].forEach(id => {
-    const field = document.getElementById(id);
-    if (field) {
-        field.addEventListener('blur', function () {
-            const val = this.value.trim();
-            if (val.length === 12) {
-                if (Verhoeff.validate(val)) {
-                    this.style.borderColor = '#10b981';
-                } else {
-                    this.style.borderColor = '#ef4444';
-                }
-            } else if (val.length > 0) {
-                this.style.borderColor = '#ef4444';
-            } else {
-                this.style.borderColor = '';
-            }
-        });
+// Sticky Progress Bar, Live Inline Validations, IFSC Auto-Fill, & Auto-Save Draft
+function updateAdmissionProgress() {
+    const bar = document.getElementById('admissionProgressBar');
+    const pctEl = document.getElementById('admissionProgressPct');
+    const fillEl = document.getElementById('admissionProgressFill');
+    if (!bar || !pctEl || !fillEl) return;
+
+    const cls = parseInt(admissionClassField?.value || '0', 10);
+    if (!cls || window.isAdmissionOpen === false) {
+        bar.style.display = 'none';
+        return;
     }
-});
+    bar.style.display = 'block';
+
+    const checkIds = [
+        'studentNameEnglish', 'dob', 'gender', 'category', 'religion',
+        'motherName', 'fatherName', 'parentAadhaarType', 'parentAadhaar', 'mobile',
+        'address', 'pinCode', 'distance', 'cwsn', 'income', 'bloodGroup', 'height', 'weight',
+        'accountNumber', 'ifsc', 'bankName', 'accountHolder'
+    ];
+    if (cls !== 1) checkIds.push('studentAadhaar', 'previousUdise');
+    if (cls === 11 || cls === 12) checkIds.push('stream');
+    if (cls < 9) checkIds.push('accountHolderRelation');
+
+    let total = checkIds.length + 1 + (cls >= 9 ? 2 : 0); // +declaration + (photo,sign if >=9)
+    let done = 0;
+    checkIds.forEach(id => {
+        const el = document.getElementById(id);
+        if (el && String(el.value || '').trim() !== '') done++;
+    });
+    if (document.getElementById('declaration')?.checked) done++;
+    if (cls >= 9) {
+        if (photoBase64) done++;
+        if (signatureBase64) done++;
+    }
+    const pct = Math.min(100, Math.round((done / total) * 100));
+    pctEl.textContent = `${pct}% (${done}/${total})`;
+    fillEl.style.width = `${pct}%`;
+}
+
+if (form) {
+    form.addEventListener('input', updateAdmissionProgress);
+    form.addEventListener('change', updateAdmissionProgress);
+}
+
+let admissionDraftCtrl = null;
+if (window.UhsFormUX) {
+    window.UhsFormUX.setupIfscLookup({
+        ifscInputId: 'ifsc',
+        bankNameInputId: 'bankName',
+        uppercaseBankName: true
+    });
+
+    const aadhaarValidator = (val, isBlur) => {
+        if (val.length < 12) return isBlur ? { state: 'invalid', text: '❌ आधार 12 अंकों का होना चाहिए' } : { state: 'neutral', text: `${val.length}/12 अंक` };
+        return Verhoeff.validate(val)
+            ? { state: 'valid', text: '✅ वैध आधार संख्या' }
+            : { state: 'invalid', text: '❌ अमान्य आधार संख्या (Checksum Failed)' };
+    };
+    window.UhsFormUX.attachInlineValidation('studentAadhaar', aadhaarValidator);
+    window.UhsFormUX.attachInlineValidation('parentAadhaar', aadhaarValidator);
+    window.UhsFormUX.attachInlineValidation('searchAadhaar', aadhaarValidator);
+    window.UhsFormUX.attachInlineValidation('mobile', (v, b) => v.length < 10 ? (b ? { state: 'invalid', text: '❌ मोबाइल नंबर 10 अंकों का होना चाहिए' } : { state: 'neutral', text: `${v.length}/10 अंक` }) : { state: 'valid', text: '✅ सही मोबाइल नंबर' });
+    window.UhsFormUX.attachInlineValidation('pinCode', (v, b) => v.length < 6 ? (b ? { state: 'invalid', text: '❌ पिन कोड 6 अंकों का होना चाहिए' } : { state: 'neutral', text: `${v.length}/6 अंक` }) : { state: 'valid', text: '✅ सही पिन कोड' });
+    window.UhsFormUX.attachInlineValidation('accountNumber', (v, b) => v.length < 9 ? (b ? { state: 'invalid', text: '❌ खाता संख्या 9 से 18 अंकों की होनी चाहिए' } : { state: 'neutral', text: `${v.length} अंक` }) : { state: 'valid', text: '✅ मान्य खाता संख्या' });
+    window.UhsFormUX.attachInlineValidation('previousUdise', (v, b) => v.length < 11 ? (b ? { state: 'invalid', text: '❌ UDISE कोड 11 अंकों का होना चाहिए' } : { state: 'neutral', text: `${v.length}/11 अंक` }) : { state: 'valid', text: '✅ सही UDISE कोड' });
+    window.UhsFormUX.attachInlineValidation('penNumber', (v, b) => v.length < 11 ? (b ? { state: 'invalid', text: '❌ PEN 11 अंकों का होना चाहिए' } : { state: 'neutral', text: `${v.length}/11 अंक` }) : { state: 'valid', text: '✅ सही PEN' });
+    window.UhsFormUX.attachInlineValidation('apaarId', (v, b) => v.length < 12 ? (b ? { state: 'invalid', text: '❌ APAAR ID 12 अंकों की होनी चाहिए' } : { state: 'neutral', text: `${v.length}/12 अंक` }) : { state: 'valid', text: '✅ सही APAAR ID' });
+    window.UhsFormUX.attachInlineValidation('eshikshakoshId', (v, b) => v.length < 15 ? (b ? { state: 'invalid', text: '❌ E-Shikshakosh ID 15 अंकों की होनी चाहिए' } : { state: 'neutral', text: `${v.length}/15 अंक` }) : { state: 'valid', text: '✅ सही E-Shikshakosh ID' });
+
+    admissionDraftCtrl = window.UhsFormUX.setupAutoDraft({
+        storageKey: 'uhs_admission_draft_v1',
+        formSelector: '#admissionForm',
+        mountBeforeSelector: '#admissionForm',
+        fieldIds: [
+            'admissionClass', 'stream', 'studentAadhaar', 'penNumber', 'apaarId', 'eshikshakoshId',
+            'studentNameEnglish', 'dob', 'gender', 'category', 'religion',
+            'motherName', 'fatherName', 'parentAadhaarType', 'parentAadhaar', 'mobile',
+            'address', 'pinCode', 'distance', 'cwsn', 'income', 'bloodGroup', 'height', 'weight',
+            'previousUdise', 'accountNumber', 'ifsc', 'bankName', 'accountHolder', 'accountHolderRelation'
+        ],
+        onRestore: () => {
+            if (admissionClassField) admissionClassField.dispatchEvent(new Event('change'));
+            updateAccountHolderRules();
+            updateAdmissionProgress();
+            const ifscEl = document.getElementById('ifsc');
+            if (ifscEl && ifscEl.value.trim().length === 11) {
+                ifscEl.dispatchEvent(new Event('blur'));
+            }
+        }
+    });
+    if (admissionDraftCtrl) admissionDraftCtrl.restore();
+}
+
+updateAdmissionProgress();
 
 // Forces Height and Weight to be NUMBERS only and restricts to maximum 3 digits
 ['height', 'weight'].forEach(id => {

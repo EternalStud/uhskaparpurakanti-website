@@ -6,6 +6,7 @@
     <title>Online Student Registration (ऑनलाइन छात्र पंजीयन) - UHS Kaparpura</title>
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="admission.css">
+    <link rel="stylesheet" href="form-ux.css?v=1.0.0">
     <style>
         :root {
             --nav-bg: #0f172a;
@@ -944,15 +945,15 @@
                 <div class="grid-2">
                     <div class="photo-box">
                         <label>छात्र का पासपोर्ट फोटो (Student Photo) <span style="color:red">*</span></label>
-                        <p style="font-size: 0.82rem; color: #64748b; margin-bottom: 12px;"><strong>आकार:</strong> 3cm × 3.5cm | <strong>फाइल साइज:</strong> 40KB से 100KB (केवल .JPG / .JPEG)</p>
+                        <p style="font-size: 0.82rem; color: #64748b; margin-bottom: 12px;">किसी भी साइज की फोटो चुनें या कैमरा से खींचें — पोर्टल स्वतः क्रॉप व 40–100KB JPG में तैयार कर देगा।</p>
                         <div id="photoPreview" style="width: 120px; height: 140px; margin: 0 auto 15px; border: 1.5px dashed #cbd5e1; border-radius: 6px; display: flex; align-items: center; justify-content: center; background: #f8fafc; overflow: hidden;">फोटो (3cm × 3.5cm)</div>
-                        <input type="file" id="studentPhoto" accept=".jpg,.jpeg,image/jpeg" required>
+                        <input type="file" id="studentPhoto" accept="image/*">
                     </div>
                     <div class="photo-box">
                         <label>छात्र का हस्ताक्षर (Student Signature) <span style="color:red">*</span></label>
-                        <p style="font-size: 0.82rem; color: #64748b; margin-bottom: 12px;"><strong>आकार:</strong> 3.5cm × 1cm | <strong>फाइल साइज:</strong> 5KB से 20KB (केवल .JPG / .JPEG)</p>
+                        <p style="font-size: 0.82rem; color: #64748b; margin-bottom: 12px;">सफेद कागज पर हस्ताक्षर की फोटो चुनें या कैमरा से खींचें — पोर्टल स्वतः साफ़ व 5–20KB JPG में तैयार कर देगा।</p>
                         <div id="signaturePreview" style="width: 175px; height: 50px; margin: 0 auto 15px; border: 1.5px dashed #cbd5e1; border-radius: 6px; display: flex; align-items: center; justify-content: center; background: #f8fafc; overflow: hidden;">हस्ताक्षर (3.5cm × 1cm)</div>
-                        <input type="file" id="studentSignature" accept=".jpg,.jpeg,image/jpeg" required>
+                        <input type="file" id="studentSignature" accept="image/*">
                     </div>
                 </div>
             </section>
@@ -994,6 +995,7 @@
         <div style="background: #fef3c7; border: 2px dashed #f59e0b; border-radius: 12px; padding: 20px; margin-bottom: 25px;">
             <div style="font-size: 0.85rem; color: #92400e; font-weight: 700; text-transform: uppercase; letter-spacing: 1px;">आपकी रजिस्ट्रेशन आईडी (Registration ID)</div>
             <div id="successRegId" style="font-size: 2.2rem; font-weight: 800; color: #b45309; letter-spacing: 2px; margin-top: 5px;"></div>
+            <div id="regCopyIdWrap" style="margin-top: 10px;"></div>
         </div>
 
         <p style="font-size: 0.9rem; color: #64748b; margin-bottom: 25px; line-height: 1.5;">
@@ -1025,6 +1027,7 @@
     }
 })();
 </script>
-<script src="registration.js?v=2.9.3"></script>
+<script src="form-ux.js?v=1.0.0"></script>
+<script src="registration.js?v=3.0.0"></script>
 </body>
 </html>
