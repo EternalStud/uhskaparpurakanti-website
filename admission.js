@@ -364,6 +364,7 @@ function validateAndBuildAdmissionPayload() {
 
     return {
         status: "Pending",
+        academicSession: (window.currentActiveAdmissionSession || document.getElementById('academicSession')?.textContent || '').trim(),
         admissionClass: clsSelected,
         stream: stream,
         penNumber: pen,
@@ -858,6 +859,11 @@ async function checkAdmissionSettings() {
         const res = await fetch(`${WEB_APP_URL}?action=public.settings.get`);
         const data = await res.json();
         if (data && data.success && data.settings) {
+            if (data.settings.active_session) {
+                window.currentActiveAdmissionSession = data.settings.active_session;
+                const sessionEl = document.getElementById('academicSession');
+                if (sessionEl) sessionEl.textContent = data.settings.active_session;
+            }
             const isOpen = data.settings.admission_open === true || data.settings.admission_open === "ON" || data.settings.admission_open === "true";
             isAdmissionOpen = isOpen;
             window.isAdmissionOpen = isOpen;

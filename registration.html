@@ -625,7 +625,7 @@
     <div id="portalClosedNotice" class="portal-closed-alert">
         <h3>📢 ऑनलाइन पंजीयन वर्तमान में बंद है (Registration Closed)</h3>
         <p>
-            सत्र <strong>2026-28</strong> के लिए नया ऑनलाइन पंजीयन वर्तमान में बंद कर दिया गया है।<br>
+            सत्र <strong id="closedRegSessionLabel">2026-28</strong> के लिए नया ऑनलाइन पंजीयन वर्तमान में बंद कर दिया गया है।<br>
             यदि आप पूर्व में पंजीयन कर चुके हैं, तो नीचे अपनी रसीद खोजें एवं 1-क्लिक में डाउनलोड करें।
         </p>
         <button type="button" id="btnShowReceiptFinderOnly" class="btn-primary" style="background: #d97706; padding: 10px 20px; font-size: 0.9rem;">
@@ -1021,13 +1021,14 @@
     const year = today.getFullYear();
     const startYear = today.getMonth() >= 3 ? year : year - 1;
     const endYear = startYear + 2;
+    const regSess = `${startYear}-${String(endYear).slice(-2)}`;
     const sessionEl = document.getElementById('academicSession');
-    if (sessionEl) {
-        sessionEl.textContent = `${startYear}-${String(endYear).slice(-2)}`;
-    }
+    if (sessionEl) sessionEl.textContent = regSess;
+    const closedEl = document.getElementById('closedRegSessionLabel');
+    if (closedEl) closedEl.textContent = regSess;
 })();
 </script>
 <script src="form-ux.js?v=1.0.0"></script>
-<script src="registration.js?v=3.0.0"></script>
+<script src="registration.js?v=3.1.0"></script>
 </body>
 </html>

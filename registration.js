@@ -322,12 +322,25 @@ function setSearchMode(mode) {
 if (tabSearchByCode) tabSearchByCode.addEventListener('click', () => setSearchMode('code'));
 if (tabSearchByRoll) tabSearchByRoll.addEventListener('click', () => setSearchMode('roll_dob'));
 
+let currentActiveAcademicSession = '';
+let currentRegSessionLabel = '';
+
 // Check portal settings on page load
 async function checkPortalSettings() {
     try {
         const res = await fetch(`${ADMIN_API_URL}?action=public.settings.get`);
         const data = await res.json();
         if (data && data.success && data.settings) {
+            if (data.settings.active_session) {
+                currentActiveAcademicSession = data.settings.active_session;
+            }
+            if (data.settings.registration_session) {
+                currentRegSessionLabel = data.settings.registration_session;
+                const sessionEl = document.getElementById('academicSession');
+                if (sessionEl) sessionEl.textContent = currentRegSessionLabel;
+                const closedEl = document.getElementById('closedRegSessionLabel');
+                if (closedEl) closedEl.textContent = currentRegSessionLabel;
+            }
             const isRegOpen = data.settings.registration_open === true || data.settings.registration_open === "ON" || data.settings.registration_open === "true";
             isRegistrationOpen = isRegOpen;
             const closedNotice = document.getElementById('portalClosedNotice');
@@ -410,6 +423,9 @@ document.getElementById('btnFetchStudent').addEventListener('click', async () =>
 
     try {
         let url = `${ADMIN_API_URL}?action=public.registration.getStudent&className=${classNum}`;
+        if (currentActiveAcademicSession) {
+            url += `&academicYear=${encodeURIComponent(currentActiveAcademicSession)}`;
+        }
         if (classNum === '11' && streamVal) {
             url += `&stream=${encodeURIComponent(streamVal)}`;
         }
@@ -742,7 +758,8 @@ function getSelectedSubjects() {
 document.getElementById('registrationForm').addEventListener('submit', (e) => {
     e.preventDefault();
     if (!isRegistrationOpen) {
-        alert("सत्र 2026-28 के लिए नया ऑनलाइन पंजीयन वर्तमान में बंद कर दिया गया है। (New online registration is closed.)");
+        const sessTxt = currentRegSessionLabel || document.getElementById('academicSession')?.textContent || '';
+        alert(`सत्र ${sessTxt} के लिए नया ऑनलाइन पंजीयन वर्तमान में बंद कर दिया गया है। (New online registration is closed.)`);
         return;
     }
     if (!fetchedStudentData) return;
@@ -911,7 +928,8 @@ document.getElementById('confirmSubmitBtn').addEventListener('click', async () =
     };
 
     if (!isRegistrationOpen) {
-        alert("सत्र 2026-28 के लिए नया ऑनलाइन पंजीयन वर्तमान में बंद कर दिया गया है। (New online registration is closed.)");
+        const sessTxt = currentRegSessionLabel || document.getElementById('academicSession')?.textContent || '';
+        alert(`सत्र ${sessTxt} के लिए नया ऑनलाइन पंजीयन वर्तमान में बंद कर दिया गया है। (New online registration is closed.)`);
         return;
     }
 

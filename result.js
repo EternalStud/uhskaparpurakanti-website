@@ -54,13 +54,18 @@ async function initResultPortal() {
         const today = new Date();
         const year = today.getFullYear();
         const startYear = today.getMonth() >= 3 ? year : year - 1;
-        const defaultSession = `${startYear}-${String(startYear + 1).slice(-2)}`;
-        
-        const dispSession = document.getElementById('displaySession');
-        if (dispSession) dispSession.textContent = defaultSession;
+        let defaultSession = `${startYear}-${String(startYear + 1).slice(-2)}`;
 
         const res = await fetch(`${ADMIN_API_URL}?action=public.settings.get`);
         const data = await res.json();
+
+        if (data?.settings?.active_session) {
+            defaultSession = data.settings.active_session;
+        }
+        window.currentResultActiveSession = defaultSession;
+
+        const dispSession = document.getElementById('displaySession');
+        if (dispSession) dispSession.textContent = defaultSession;
 
         const isPub = data?.settings?.result_published === true || data?.settings?.result_published === "ON" || data?.settings?.result_published === "true";
         isResultPublished = isPub;
@@ -108,14 +113,22 @@ async function loadExamList() {
         if (data && data.success) {
             if (data.sessions && data.sessions.length && sessionSelect) {
                 const curVal = sessionSelect.value;
+                const sortedSessions = [...data.sessions].sort((a, b) => String(b).localeCompare(String(a)));
+                const preferred = window.currentResultActiveSession || sortedSessions[0];
                 sessionSelect.innerHTML = '';
-                data.sessions.forEach(s => {
+                sortedSessions.forEach(s => {
                     const opt = document.createElement('option');
                     opt.value = s;
                     opt.textContent = s;
-                    if (s === curVal || (!curVal && s.includes('2026'))) opt.selected = true;
+                    if (s === curVal || (!curVal && s === preferred)) opt.selected = true;
                     sessionSelect.appendChild(opt);
                 });
+            } else if (sessionSelect && !sessionSelect.options.length && window.currentResultActiveSession) {
+                const opt = document.createElement('option');
+                opt.value = window.currentResultActiveSession;
+                opt.textContent = window.currentResultActiveSession;
+                opt.selected = true;
+                sessionSelect.appendChild(opt);
             }
 
             if (examSelect) {
