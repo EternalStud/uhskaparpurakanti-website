@@ -10,6 +10,15 @@ const ADMIN_API_URL = 'https://script.google.com/macros/s/AKfycbwQtEdZ-Y-NIgFFoW
 let currentResultData = null;
 let isResultPublished = false;
 
+function escHtml(v) {
+    return String(v === undefined || v === null ? '' : v)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
 function showLoader(text = "प्राप्तांक विवरण लोड हो रहा है...") {
     const loader = document.getElementById('loader');
     if (loader) {
@@ -392,13 +401,13 @@ function generateJuniorDesktopA4(data) {
     const renderJuniorRow = (sd, defaultName) => {
         return `
             <tr style="height: 34px;">
-                <td style="border: 1px solid #0f172a; padding: 6px;">${sd.code}</td>
-                <td style="border: 1px solid #0f172a; padding: 6px 12px; text-align: left; text-transform: uppercase;">${sd.name || defaultName}</td>
-                <td style="border: 1px solid #0f172a; padding: 6px;">${sd.fullMarks}</td>
-                <td style="border: 1px solid #0f172a; padding: 6px;">${sd.passMarks}</td>
-                <td style="border: 1px solid #0f172a; padding: 6px;">${sd.theoryObt}</td>
-                <td style="border: 1px solid #0f172a; padding: 6px;">${sd.practicalObt}</td>
-                <td style="border: 1px solid #0f172a; padding: 6px; font-weight: 700;">${sd.totalObt}</td>
+                <td style="border: 1px solid #0f172a; padding: 6px;">${escHtml(sd.code)}</td>
+                <td style="border: 1px solid #0f172a; padding: 6px 12px; text-align: left; text-transform: uppercase;">${escHtml(sd.name || defaultName)}</td>
+                <td style="border: 1px solid #0f172a; padding: 6px;">${escHtml(sd.fullMarks)}</td>
+                <td style="border: 1px solid #0f172a; padding: 6px;">${escHtml(sd.passMarks)}</td>
+                <td style="border: 1px solid #0f172a; padding: 6px;">${escHtml(sd.theoryObt)}</td>
+                <td style="border: 1px solid #0f172a; padding: 6px;">${escHtml(sd.practicalObt)}</td>
+                <td style="border: 1px solid #0f172a; padding: 6px; font-weight: 700;">${escHtml(sd.totalObt)}</td>
             </tr>
         `;
     };
@@ -419,7 +428,7 @@ function generateJuniorDesktopA4(data) {
                 
                 <!-- Pill Container for Exam Name -->
                 <div style="display: inline-block; background: linear-gradient(135deg, #f8fafc, #e2e8f0); box-shadow: inset 0 1px 2px rgba(255,255,255,0.8), 0 1px 3px rgba(0,0,0,0.1); border: 1px solid #cbd5e1; border-radius: 20px; padding: 5px 20px; margin-top: 8px;">
-                    <span style="font-size: 12px; font-weight: 800; color: #0f172a; text-transform: uppercase; letter-spacing: 0.5px;">${examName} — STATEMENT OF MARKS (CLASS ${classNumeral})</span>
+                    <span style="font-size: 12px; font-weight: 800; color: #0f172a; text-transform: uppercase; letter-spacing: 0.5px;">${escHtml(examName)} — STATEMENT OF MARKS (CLASS ${classNumeral})</span>
                 </div>
             </div>
 
@@ -431,22 +440,22 @@ function generateJuniorDesktopA4(data) {
                     <tr>
                         <td style="padding: 2px 8px 2px 0; white-space: nowrap;">नाम Name</td>
                         <td style="padding: 2px 8px; font-weight: 700;">:</td>
-                        <td style="padding: 2px 0; font-weight: 700; text-transform: uppercase;">${res.studentName}</td>
+                        <td style="padding: 2px 0; font-weight: 700; text-transform: uppercase;">${escHtml(res.studentName)}</td>
                     </tr>
                     <tr>
                         <td style="padding: 2px 8px 2px 0; white-space: nowrap;">पिता का नाम Father's Name</td>
                         <td style="padding: 2px 8px; font-weight: 700;">:</td>
-                        <td style="padding: 2px 0; text-transform: uppercase;">${res.fatherName || '-'}</td>
+                        <td style="padding: 2px 0; text-transform: uppercase;">${escHtml(res.fatherName || '-')}</td>
                     </tr>
                     <tr>
                         <td style="padding: 2px 8px 2px 0; white-space: nowrap;">माता का नाम Mother's Name</td>
                         <td style="padding: 2px 8px; font-weight: 700;">:</td>
-                        <td style="padding: 2px 0; text-transform: uppercase;">${res.motherName || '-'}</td>
+                        <td style="padding: 2px 0; text-transform: uppercase;">${escHtml(res.motherName || '-')}</td>
                     </tr>
                     <tr>
                         <td style="padding: 2px 8px 2px 0; white-space: nowrap;">रोल नं. Roll No.</td>
                         <td style="padding: 2px 8px; font-weight: 700;">:</td>
-                        <td style="padding: 2px 0; font-weight: 700;">${res.rollNo}</td>
+                        <td style="padding: 2px 0; font-weight: 700;">${escHtml(res.rollNo)}</td>
                     </tr>
                 </table>
 
@@ -459,12 +468,12 @@ function generateJuniorDesktopA4(data) {
                     <tr>
                         <td style="padding: 2px 8px 2px 0; white-space: nowrap;">सत्र Session</td>
                         <td style="padding: 2px 8px; font-weight: 700;">:</td>
-                        <td style="padding: 2px 0; font-weight: 700;">${academicYear}</td>
+                        <td style="padding: 2px 0; font-weight: 700;">${escHtml(academicYear)}</td>
                     </tr>
                     <tr>
                         <td style="padding: 2px 8px 2px 0; white-space: nowrap;">कक्षा Class</td>
                         <td style="padding: 2px 8px; font-weight: 700;">:</td>
-                        <td style="padding: 2px 0; font-weight: 700;">Class ${activeClassVal} (${classNumeral})</td>
+                        <td style="padding: 2px 0; font-weight: 700;">Class ${escHtml(activeClassVal)} (${classNumeral})</td>
                     </tr>
                 </table>
             </div>
@@ -507,15 +516,15 @@ function generateJuniorDesktopA4(data) {
                 <div style="display: grid; grid-template-columns: repeat(3, 1fr); padding: 8px; gap: 4px; text-align: center; align-items: center;">
                     <div style="border-right: 1px solid #e2e8f0; padding-right: 4px;">
                         <div style="font-size: 9px; font-weight: 700; color: #64748b; text-transform: uppercase;">AGGREGATE MARKS</div>
-                        <div style="font-size: 14px; font-weight: 800; color: #0f172a; margin-top: 2px;">${res.grandTotal !== undefined ? res.grandTotal : '-'} / ${totalMaxMarks}</div>
+                        <div style="font-size: 14px; font-weight: 800; color: #0f172a; margin-top: 2px;">${res.grandTotal !== undefined ? escHtml(res.grandTotal) : '-'} / ${escHtml(totalMaxMarks)}</div>
                     </div>
                     <div style="border-right: 1px solid #e2e8f0; padding-right: 4px;">
                         <div style="font-size: 9px; font-weight: 700; color: #64748b; text-transform: uppercase;">PERCENTAGE</div>
-                        <div style="font-size: 14px; font-weight: 800; color: #2563eb; margin-top: 2px;">${res.percentage !== '0.0%' ? res.percentage : '-'}</div>
+                        <div style="font-size: 14px; font-weight: 800; color: #2563eb; margin-top: 2px;">${res.percentage !== '0.0%' ? escHtml(res.percentage) : '-'}</div>
                     </div>
                     <div>
                         <div style="font-size: 9px; font-weight: 700; color: #64748b; text-transform: uppercase;">RESULT / DIVISION</div>
-                        <div style="font-size: 13px; font-weight: 800; color: #047857; margin-top: 2px;">${res.result} ${res.division ? '/ ' + res.division : ''}</div>
+                        <div style="font-size: 13px; font-weight: 800; color: #047857; margin-top: 2px;">${escHtml(res.result)} ${res.division ? '/ ' + escHtml(res.division) : ''}</div>
                     </div>
                 </div>
             </div>
@@ -575,13 +584,13 @@ function generateSeniorDesktopA4(data) {
         if (!sd || !sd.name) return "";
         return `
         <tr style="height: 34px;">
-            <td style="border: 1px solid #0f172a; padding: 6px;">${sd.code || '-'}</td>
-            <td style="border: 1px solid #0f172a; padding: 6px 12px; text-align: left; text-transform: uppercase;">${sd.name}</td>
-            <td style="border: 1px solid #0f172a; padding: 6px;">${sd.fullMarks}</td>
-            <td style="border: 1px solid #0f172a; padding: 6px;">${sd.passMarks}</td>
-            <td style="border: 1px solid #0f172a; padding: 6px; font-weight: 700;">${sd.theoryObt}</td>
-            <td style="border: 1px solid #0f172a; padding: 6px; font-weight: 700;">${sd.practicalObt}</td>
-            <td style="border: 1px solid #0f172a; padding: 6px; font-weight: 800;">${sd.totalObt}</td>
+            <td style="border: 1px solid #0f172a; padding: 6px;">${escHtml(sd.code || '-')}</td>
+            <td style="border: 1px solid #0f172a; padding: 6px 12px; text-align: left; text-transform: uppercase;">${escHtml(sd.name)}</td>
+            <td style="border: 1px solid #0f172a; padding: 6px;">${escHtml(sd.fullMarks)}</td>
+            <td style="border: 1px solid #0f172a; padding: 6px;">${escHtml(sd.passMarks)}</td>
+            <td style="border: 1px solid #0f172a; padding: 6px; font-weight: 700;">${escHtml(sd.theoryObt)}</td>
+            <td style="border: 1px solid #0f172a; padding: 6px; font-weight: 700;">${escHtml(sd.practicalObt)}</td>
+            <td style="border: 1px solid #0f172a; padding: 6px; font-weight: 800;">${escHtml(sd.totalObt)}</td>
         </tr>`;
     };
 
@@ -601,7 +610,7 @@ function generateSeniorDesktopA4(data) {
                 
                 <!-- Pill Container for Exam Name -->
                 <div style="display: inline-block; background: linear-gradient(135deg, #f8fafc, #e2e8f0); box-shadow: inset 0 1px 2px rgba(255,255,255,0.8), 0 1px 3px rgba(0,0,0,0.1); border: 1px solid #cbd5e1; border-radius: 20px; padding: 5px 20px; margin-top: 8px;">
-                    <span style="font-size: 12px; font-weight: 800; color: #0f172a; text-transform: uppercase; letter-spacing: 0.5px;">${examName} — STATEMENT OF MARKS (CLASS ${classNumeral} • ${stream.toUpperCase()} STREAM)</span>
+                    <span style="font-size: 12px; font-weight: 800; color: #0f172a; text-transform: uppercase; letter-spacing: 0.5px;">${escHtml(examName)} — STATEMENT OF MARKS (CLASS ${classNumeral} • ${escHtml(stream.toUpperCase())} STREAM)</span>
                 </div>
             </div>
 
@@ -613,22 +622,22 @@ function generateSeniorDesktopA4(data) {
                     <tr>
                         <td style="padding: 2px 8px 2px 0; white-space: nowrap;">नाम Name</td>
                         <td style="padding: 2px 8px; font-weight: 700;">:</td>
-                        <td style="padding: 2px 0; font-weight: 700; text-transform: uppercase;">${res.studentName}</td>
+                        <td style="padding: 2px 0; font-weight: 700; text-transform: uppercase;">${escHtml(res.studentName)}</td>
                     </tr>
                     <tr>
                         <td style="padding: 2px 8px 2px 0; white-space: nowrap;">पिता का नाम Father's Name</td>
                         <td style="padding: 2px 8px; font-weight: 700;">:</td>
-                        <td style="padding: 2px 0; text-transform: uppercase;">${res.fatherName || '-'}</td>
+                        <td style="padding: 2px 0; text-transform: uppercase;">${escHtml(res.fatherName || '-')}</td>
                     </tr>
                     <tr>
                         <td style="padding: 2px 8px 2px 0; white-space: nowrap;">माता का नाम Mother's Name</td>
                         <td style="padding: 2px 8px; font-weight: 700;">:</td>
-                        <td style="padding: 2px 0; text-transform: uppercase;">${res.motherName || '-'}</td>
+                        <td style="padding: 2px 0; text-transform: uppercase;">${escHtml(res.motherName || '-')}</td>
                     </tr>
                     <tr>
                         <td style="padding: 2px 8px 2px 0; white-space: nowrap;">रोल नं. Roll No.</td>
                         <td style="padding: 2px 8px; font-weight: 700;">:</td>
-                        <td style="padding: 2px 0; font-weight: 700;">${res.rollNo}</td>
+                        <td style="padding: 2px 0; font-weight: 700;">${escHtml(res.rollNo)}</td>
                     </tr>
                 </table>
 
@@ -641,7 +650,7 @@ function generateSeniorDesktopA4(data) {
                     <tr>
                         <td style="padding: 2px 8px 2px 0; white-space: nowrap;">सत्र Session</td>
                         <td style="padding: 2px 8px; font-weight: 700;">:</td>
-                        <td style="padding: 2px 0; font-weight: 700;">${academicYear}</td>
+                        <td style="padding: 2px 0; font-weight: 700;">${escHtml(academicYear)}</td>
                     </tr>
                     <tr>
                         <td style="padding: 2px 8px 2px 0; white-space: nowrap;">INTER CODE</td>
@@ -651,7 +660,7 @@ function generateSeniorDesktopA4(data) {
                     <tr>
                         <td style="padding: 2px 8px 2px 0; white-space: nowrap;">संकाय FACULTY</td>
                         <td style="padding: 2px 8px; font-weight: 700;">:</td>
-                        <td style="padding: 2px 0; font-weight: 700; text-transform: uppercase;">${stream.toUpperCase()}</td>
+                        <td style="padding: 2px 0; font-weight: 700; text-transform: uppercase;">${escHtml(stream.toUpperCase())}</td>
                     </tr>
                 </table>
             </div>
@@ -698,15 +707,15 @@ function generateSeniorDesktopA4(data) {
                 <div style="display: grid; grid-template-columns: repeat(3, 1fr); padding: 8px; gap: 4px; text-align: center; align-items: center;">
                     <div style="border-right: 1px solid #e2e8f0; padding-right: 4px;">
                         <div style="font-size: 9px; font-weight: 700; color: #64748b; text-transform: uppercase;">AGGREGATE MARKS</div>
-                        <div style="font-size: 14px; font-weight: 800; color: #0f172a; margin-top: 2px;">${res.grandTotal !== undefined ? res.grandTotal : '-'} / ${totalMaxMarks}</div>
+                        <div style="font-size: 14px; font-weight: 800; color: #0f172a; margin-top: 2px;">${res.grandTotal !== undefined ? escHtml(res.grandTotal) : '-'} / ${escHtml(totalMaxMarks)}</div>
                     </div>
                     <div style="border-right: 1px solid #e2e8f0; padding-right: 4px;">
                         <div style="font-size: 9px; font-weight: 700; color: #64748b; text-transform: uppercase;">PERCENTAGE</div>
-                        <div style="font-size: 14px; font-weight: 800; color: #2563eb; margin-top: 2px;">${res.percentage !== '0.0%' ? res.percentage : '-'}</div>
+                        <div style="font-size: 14px; font-weight: 800; color: #2563eb; margin-top: 2px;">${res.percentage !== '0.0%' ? escHtml(res.percentage) : '-'}</div>
                     </div>
                     <div>
                         <div style="font-size: 9px; font-weight: 700; color: #64748b; text-transform: uppercase;">RESULT / DIVISION</div>
-                        <div style="font-size: 13px; font-weight: 800; color: #047857; margin-top: 2px;">${res.result} ${res.division ? '/ ' + res.division : ''}</div>
+                        <div style="font-size: 13px; font-weight: 800; color: #047857; margin-top: 2px;">${escHtml(res.result)} ${res.division ? '/ ' + escHtml(res.division) : ''}</div>
                     </div>
                 </div>
             </div>
@@ -758,15 +767,15 @@ function generateJuniorMobileCards(data) {
         return `
         <div class="res-sub-card">
             <div>
-                <div class="res-sub-title">${sd.name || defaultTitle} <span style="font-size: 0.75rem; color: #64748b; font-weight: 500;">(${sd.code})</span></div>
+                <div class="res-sub-title">${escHtml(sd.name || defaultTitle)} <span style="font-size: 0.75rem; color: #64748b; font-weight: 500;">(${escHtml(sd.code)})</span></div>
                 <div class="res-sub-meta">
-                    सैद्धांतिक (Theory): <strong>${sd.theoryObt || '-'}</strong>
-                    ${sd.pMax > 0 ? ` | प्रायोगिक (Prac): <strong>${sd.practicalObt || '-'}</strong>` : ''}
+                    सैद्धांतिक (Theory): <strong>${escHtml(sd.theoryObt || '-')}</strong>
+                    ${sd.pMax > 0 ? ` | प्रायोगिक (Prac): <strong>${escHtml(sd.practicalObt || '-')}</strong>` : ''}
                 </div>
             </div>
             <div class="res-sub-score">
-                ${sd.totalObt || '-'}
-                <div style="font-size: 0.7rem; color: #64748b; font-weight: 500;">/ ${sd.fullMarks}</div>
+                ${escHtml(sd.totalObt || '-')}
+                <div style="font-size: 0.7rem; color: #64748b; font-weight: 500;">/ ${escHtml(sd.fullMarks)}</div>
             </div>
         </div>
         `;
@@ -777,20 +786,20 @@ function generateJuniorMobileCards(data) {
         <!-- Student Header Card -->
         <div class="res-mobile-header-card">
             <div style="font-size: 0.85rem; color: #93c5fd; font-weight: 600; text-transform: uppercase; margin-bottom: 4px;">
-                🎓 ${data.academicYear} • Class ${data.classVal}
+                🎓 ${escHtml(data.academicYear)} • Class ${escHtml(data.classVal)}
             </div>
             <div style="font-size: 1.35rem; font-weight: 800; color: #ffffff; letter-spacing: 0.3px;">
-                ${res.studentName}
+                ${escHtml(res.studentName)}
             </div>
             <div style="font-size: 0.9rem; color: #cbd5e1; margin-top: 4px;">
-                पिता: ${res.fatherName || '-'}
+                पिता: ${escHtml(res.fatherName || '-')}
             </div>
             <div style="display: inline-flex; gap: 8px; margin-top: 12px;">
                 <span style="background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.25); padding: 4px 14px; border-radius: 20px; font-size: 0.85rem; font-weight: 700;">
-                    क्रमांक (Roll): ${res.rollNo}
+                    क्रमांक (Roll): ${escHtml(res.rollNo)}
                 </span>
                 <span style="background: #d97706; padding: 4px 14px; border-radius: 20px; font-size: 0.85rem; font-weight: 700; color: #fff;">
-                    ${data.examName}
+                    ${escHtml(data.examName)}
                 </span>
             </div>
         </div>
@@ -801,14 +810,14 @@ function generateJuniorMobileCards(data) {
                 कुल प्राप्तांक (Total Marks)
             </div>
             <div style="font-size: 2.2rem; font-weight: 800; color: #0f172a; margin: 4px 0;">
-                ${res.grandTotal !== undefined ? res.grandTotal : '-'} <span style="font-size: 1.1rem; color: #64748b; font-weight: 600;">/ ${totalMaxMarks}</span>
+                ${res.grandTotal !== undefined ? escHtml(res.grandTotal) : '-'} <span style="font-size: 1.1rem; color: #64748b; font-weight: 600;">/ ${escHtml(totalMaxMarks)}</span>
             </div>
             <div style="display: flex; justify-content: center; gap: 12px; align-items: center; margin-top: 6px;">
                 <span style="font-size: 1.1rem; font-weight: 800; color: #2563eb;">
-                    ${res.percentage !== '0.0%' ? res.percentage : '-'}
+                    ${res.percentage !== '0.0%' ? escHtml(res.percentage) : '-'}
                 </span>
                 <span style="background: ${isPass ? '#10b981' : '#ef4444'}; color: white; padding: 4px 14px; border-radius: 20px; font-size: 0.85rem; font-weight: 800; text-transform: uppercase;">
-                    ${res.result} ${res.division ? '• ' + res.division : ''}
+                    ${escHtml(res.result)} ${res.division ? '• ' + escHtml(res.division) : ''}
                 </span>
             </div>
         </div>
@@ -859,16 +868,16 @@ function generateSeniorMobileCards(data) {
         return `
         <div class="res-sub-card">
             <div>
-                <div style="font-size: 0.75rem; color: #64748b; font-weight: 700; text-transform: uppercase;">${label}</div>
-                <div class="res-sub-title">${sd.name} <span style="font-size: 0.75rem; color: #64748b; font-weight: 500;">(${sd.code || '-'})</span></div>
+                <div style="font-size: 0.75rem; color: #64748b; font-weight: 700; text-transform: uppercase;">${escHtml(label)}</div>
+                <div class="res-sub-title">${escHtml(sd.name)} <span style="font-size: 0.75rem; color: #64748b; font-weight: 500;">(${escHtml(sd.code || '-')})</span></div>
                 <div class="res-sub-meta">
-                    सैद्धांतिक (Theory): <strong>${sd.theoryObt || '-'}</strong>
-                    ${sd.pMax > 0 ? ` | प्रायोगिक (Prac): <strong>${sd.practicalObt || '-'}</strong>` : ''}
+                    सैद्धांतिक (Theory): <strong>${escHtml(sd.theoryObt || '-')}</strong>
+                    ${sd.pMax > 0 ? ` | प्रायोगिक (Prac): <strong>${escHtml(sd.practicalObt || '-')}</strong>` : ''}
                 </div>
             </div>
             <div class="res-sub-score">
-                ${sd.totalObt || '-'}
-                <div style="font-size: 0.7rem; color: #64748b; font-weight: 500;">/ ${sd.fullMarks}</div>
+                ${escHtml(sd.totalObt || '-')}
+                <div style="font-size: 0.7rem; color: #64748b; font-weight: 500;">/ ${escHtml(sd.fullMarks)}</div>
             </div>
         </div>
         `;
@@ -879,20 +888,20 @@ function generateSeniorMobileCards(data) {
         <!-- Student Header Card -->
         <div class="res-mobile-header-card">
             <div style="font-size: 0.85rem; color: #93c5fd; font-weight: 600; text-transform: uppercase; margin-bottom: 4px;">
-                🎓 ${data.academicYear} • Class ${data.classVal} [${stream.toUpperCase()}]
+                🎓 ${escHtml(data.academicYear)} • Class ${escHtml(data.classVal)} [${escHtml(stream.toUpperCase())}]
             </div>
             <div style="font-size: 1.35rem; font-weight: 800; color: #ffffff; letter-spacing: 0.3px;">
-                ${res.studentName}
+                ${escHtml(res.studentName)}
             </div>
             <div style="font-size: 0.9rem; color: #cbd5e1; margin-top: 4px;">
-                पिता: ${res.fatherName || '-'}
+                पिता: ${escHtml(res.fatherName || '-')}
             </div>
             <div style="display: inline-flex; gap: 8px; margin-top: 12px;">
                 <span style="background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.25); padding: 4px 14px; border-radius: 20px; font-size: 0.85rem; font-weight: 700;">
-                    क्रमांक (Roll): ${res.rollNo}
+                    क्रमांक (Roll): ${escHtml(res.rollNo)}
                 </span>
                 <span style="background: #d97706; padding: 4px 14px; border-radius: 20px; font-size: 0.85rem; font-weight: 700; color: #fff;">
-                    ${data.examName}
+                    ${escHtml(data.examName)}
                 </span>
             </div>
         </div>
@@ -903,14 +912,14 @@ function generateSeniorMobileCards(data) {
                 कुल प्राप्तांक (Total Marks)
             </div>
             <div style="font-size: 2.2rem; font-weight: 800; color: #0f172a; margin: 4px 0;">
-                ${res.grandTotal !== undefined ? res.grandTotal : '-'} <span style="font-size: 1.1rem; color: #64748b; font-weight: 600;">/ ${totalMaxMarks}</span>
+                ${res.grandTotal !== undefined ? escHtml(res.grandTotal) : '-'} <span style="font-size: 1.1rem; color: #64748b; font-weight: 600;">/ ${escHtml(totalMaxMarks)}</span>
             </div>
             <div style="display: flex; justify-content: center; gap: 12px; align-items: center; margin-top: 6px;">
                 <span style="font-size: 1.1rem; font-weight: 800; color: #2563eb;">
-                    ${res.percentage !== '0.0%' ? res.percentage : '-'}
+                    ${res.percentage !== '0.0%' ? escHtml(res.percentage) : '-'}
                 </span>
                 <span style="background: ${isPass ? '#10b981' : '#ef4444'}; color: white; padding: 4px 14px; border-radius: 20px; font-size: 0.85rem; font-weight: 800; text-transform: uppercase;">
-                    ${res.result} ${res.division ? '• ' + res.division : ''}
+                    ${escHtml(res.result)} ${res.division ? '• ' + escHtml(res.division) : ''}
                 </span>
             </div>
         </div>

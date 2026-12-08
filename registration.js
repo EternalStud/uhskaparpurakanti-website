@@ -5,6 +5,7 @@ let signatureBase64 = '';
 let fetchedStudentData = null;
 let currentSubjectsConfig = [];
 let isRegistrationOpen = true;
+let lastReceiptToken = '';
 
 /**
  * Verhoeff Checksum Algorithm for Indian Aadhaar Number Validation
@@ -276,7 +277,7 @@ function attachDateMask(inputEl, hiddenPickerEl, btnCalendarEl) {
     }
 }
 
-// Initialize date masks for search DOB and form DOB
+// Initialize date masks for search DOB, form DOB, and receipt download DOB
 attachDateMask(
     document.getElementById('searchDob'),
     document.getElementById('hiddenSearchDobPicker'),
@@ -286,6 +287,11 @@ attachDateMask(
     document.getElementById('dob'),
     document.getElementById('hiddenDobPicker'),
     document.getElementById('btnDobCalendar')
+);
+attachDateMask(
+    document.getElementById('downloadDob'),
+    document.getElementById('hiddenDownloadDobPicker'),
+    document.getElementById('btnDownloadDobCalendar')
 );
 
 // Search Mode Tab Buttons
@@ -304,15 +310,11 @@ function setSearchMode(mode) {
 
     if (codeGroup) codeGroup.style.display = isCodeSearchMode ? 'block' : 'none';
     if (rollGroup) rollGroup.style.display = isCodeSearchMode ? 'none' : 'block';
-    if (dobGroup) dobGroup.style.display = isCodeSearchMode ? 'none' : 'block';
+    if (dobGroup) dobGroup.style.display = 'block';
 
     if (isCodeSearchMode) {
         const rollInput = document.getElementById('searchRollNo');
-        const dobInput = document.getElementById('searchDob');
-        const hiddenDob = document.getElementById('hiddenSearchDobPicker');
         if (rollInput) rollInput.value = '';
-        if (dobInput) dobInput.value = '';
-        if (hiddenDob) hiddenDob.value = '';
     } else {
         const codeInput = document.getElementById('regStudentCode');
         if (codeInput) codeInput.value = '';
@@ -408,13 +410,18 @@ document.getElementById('btnFetchStudent').addEventListener('click', async () =>
         return;
     }
 
+    if (!searchDob) {
+        alert("सुरक्षा सत्यापन के लिए जन्म तिथि (Date of Birth) दर्ज करना अनिवार्य है।");
+        return;
+    }
+
     if (isCodeSearch && !studentCode) {
         alert("कृपया छात्र कोड दर्ज करें।");
         return;
     }
 
-    if (!isCodeSearch && (!rollNo || !searchDob)) {
-        alert("कृपया क्रमांक (Roll No.) एवं जन्म तिथि (Date of Birth) दोनों दर्ज करें।");
+    if (!isCodeSearch && !rollNo) {
+        alert("कृपया क्रमांक (Roll No.) दर्ज करें।");
         return;
     }
 
@@ -429,10 +436,11 @@ document.getElementById('btnFetchStudent').addEventListener('click', async () =>
         if (classNum === '11' && streamVal) {
             url += `&stream=${encodeURIComponent(streamVal)}`;
         }
+        url += `&dob=${encodeURIComponent(searchDob)}`;
         if (isCodeSearch) {
             url += `&studentCode=${encodeURIComponent(studentCode)}`;
         } else {
-            url += `&rollNo=${encodeURIComponent(rollNo)}&dob=${encodeURIComponent(searchDob)}`;
+            url += `&rollNo=${encodeURIComponent(rollNo)}`;
         }
 
         const response = await fetch(url);
@@ -461,10 +469,11 @@ document.getElementById('btnFetchStudent').addEventListener('click', async () =>
                 document.getElementById('arStatus').textContent = (stStatus.toLowerCase() === 'verified') ? '✓ Verified (सत्यापित)' : '⏳ Pending (सत्यापन लंबित)';
                 
                 const btnAr = document.getElementById('btnArDownloadReceipt');
+                const arReceiptToken = data.receiptToken || data.student?.receiptToken || '';
                 if (btnAr) {
                     btnAr.onclick = () => {
                         if (regId && regId !== '-') {
-                            window.open(`registration-receipt.html?id=${encodeURIComponent(regId)}`, '_blank');
+                            openRegistrationReceipt(regId, arReceiptToken);
                         }
                     };
                 }
@@ -942,6 +951,7 @@ document.getElementById('confirmSubmitBtn').addEventListener('click', async () =
         
         if (data.success) {
             const regId = data.regId || (payload.studentName.replace(/[^A-Za-z]/g, '').substring(0, 4).toUpperCase() + payload.rollNo);
+            lastReceiptToken = data.receiptToken || '';
             document.getElementById('successRegId').textContent = regId;
             if (window.UhsFormUX) {
                 window.UhsFormUX.attachCopyIdButton(document.getElementById('regCopyIdWrap'), regId);
@@ -968,8 +978,11 @@ document.getElementById('confirmSubmitBtn').addEventListener('click', async () =
     }
 });
 
-function openRegistrationReceipt(regId = '') {
-    const url = regId ? `registration-receipt.html?id=${encodeURIComponent(regId)}` : 'registration-receipt.html';
+function openRegistrationReceipt(regId = '', receiptToken = '') {
+    let url = regId ? `registration-receipt.html?id=${encodeURIComponent(regId)}` : 'registration-receipt.html';
+    if (regId && receiptToken) {
+        url += `&rt=${encodeURIComponent(receiptToken)}`;
+    }
     const win = window.open(url, '_blank');
     if (!win) alert('कृपया पॉप-अप की अनुमति दें ताकि पंजीयन रसीद खुल सके।');
     return win;
@@ -980,7 +993,7 @@ const btnPrintApp = document.getElementById('btnPrintApplication');
 if (btnPrintApp) {
     btnPrintApp.addEventListener('click', () => {
         const regId = document.getElementById('successRegId')?.textContent?.trim() || '';
-        openRegistrationReceipt(regId);
+        openRegistrationReceipt(regId, lastReceiptToken);
     });
 }
 
@@ -1008,9 +1021,15 @@ if (btnDownloadExistingReceipt) {
     btnDownloadExistingReceipt.addEventListener('click', async () => {
         const downloadRegId = document.getElementById('downloadRegId')?.value?.trim().toUpperCase();
         const downloadAadhaar = document.getElementById('downloadAadhaar')?.value?.trim();
+        const downloadDob = document.getElementById('downloadDob')?.value?.trim();
 
         if (!downloadRegId && !downloadAadhaar) {
             alert('कृपया रजिस्ट्रेशन आईडी (जैसे RAJE54) या 12 अंकों का आधार नंबर दर्ज करें।');
+            return;
+        }
+        if (!downloadDob) {
+            alert('सुरक्षा सत्यापन के लिए कृपया जन्म तिथि (DD/MM/YYYY) दर्ज करें।');
+            document.getElementById('downloadDob')?.focus();
             return;
         }
 
@@ -1025,6 +1044,7 @@ if (btnDownloadExistingReceipt) {
             let query = '';
             if (downloadRegId) query = `regId=${encodeURIComponent(downloadRegId)}`;
             else if (downloadAadhaar) query = `aadhaar=${encodeURIComponent(downloadAadhaar)}`;
+            query += `&dob=${encodeURIComponent(downloadDob)}`;
 
             const response = await fetch(`${ADMIN_API_URL}?action=public.registration.get&${query}`);
             const data = await response.json();
@@ -1032,9 +1052,9 @@ if (btnDownloadExistingReceipt) {
 
             if (data.success && data.record) {
                 sessionStorage.setItem('lastRegistrationData', JSON.stringify(data.record));
-                openRegistrationReceipt(data.record.regId || downloadRegId);
+                openRegistrationReceipt(data.record.regId || downloadRegId, data.receiptToken || '');
             } else {
-                alert(data.message || 'पंजीयन रिकॉर्ड नहीं मिला। कृपया रजिस्ट्रेशन आईडी या आधार नंबर की जाँच करें।');
+                alert(data.message || 'पंजीयन रिकॉर्ड नहीं मिला। कृपया रजिस्ट्रेशन आईडी, आधार एवं जन्म तिथि की जाँच करें।');
             }
         } catch(err) {
             hideLoader();

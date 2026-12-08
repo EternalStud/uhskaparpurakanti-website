@@ -703,7 +703,7 @@
                     <input type="text" id="searchRollNo" placeholder="e.g. 1, 2, 54">
                 </div>
 
-                <div class="input-group" id="searchDobGroup" style="display: none;">
+                <div class="input-group" id="searchDobGroup" style="display: block;">
                     <label for="searchDob">जन्म तिथि (Date of Birth) <span class="req">*</span></label>
                     <div style="position: relative; display: flex; align-items: center;">
                         <input type="text" id="searchDob" placeholder="DD/MM/YYYY" maxlength="10" inputmode="numeric" style="width: 100%; padding-right: 38px;">
@@ -759,6 +759,14 @@
                     <div class="input-group">
                         <label>या आधार संख्या (Aadhaar Number)</label>
                         <input type="text" id="downloadAadhaar" maxlength="12" placeholder="12 अंकों का आधार नंबर">
+                    </div>
+                    <div class="input-group">
+                        <label>जन्म तिथि (Date of Birth) <span class="req">*</span></label>
+                        <div style="position: relative; display: flex; align-items: center;">
+                            <input type="text" id="downloadDob" placeholder="DD/MM/YYYY" maxlength="10" inputmode="numeric" style="width: 100%; padding-right: 38px;">
+                            <button type="button" id="btnDownloadDobCalendar" title="कैलेंडर से चुनें" style="position: absolute; right: 8px; background: none; border: none; font-size: 1.2rem; cursor: pointer; padding: 2px 4px; display: flex; align-items: center; justify-content: center;">📅</button>
+                            <input type="date" id="hiddenDownloadDobPicker" tabindex="-1" aria-hidden="true" style="position: absolute; opacity: 0; pointer-events: none; width: 0; height: 0; bottom: 0; right: 0;">
+                        </div>
                     </div>
                 </div>
                 <div style="margin-top: 15px; text-align: right;">
@@ -1029,6 +1037,6 @@
 })();
 </script>
 <script src="form-ux.js?v=1.0.0"></script>
-<script src="registration.js?v=3.1.0"></script>
+<script src="registration.js?v=3.2.0"></script>
 </body>
 </html>

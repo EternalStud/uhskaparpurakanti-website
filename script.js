@@ -1,5 +1,23 @@
 document.addEventListener('DOMContentLoaded', () => {
 
+    function escHtml(v) {
+        return String(v === undefined || v === null ? '' : v)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function safeHttpUrl(url) {
+        const s = String(url || '').trim();
+        if (!s) return '';
+        if (/^https?:\/\//i.test(s) || (s.startsWith('/') && !s.startsWith('//'))) {
+            return s;
+        }
+        return '';
+    }
+
     function formatDriveUrl(url) {
         if (!url) return '';
         const match = url.match(/[?&]id=([^&]+)/) || url.match(/\/d\/([a-zA-Z0-9_-]+)/);
@@ -190,6 +208,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const priorityClass = notice.priority === 'High' ? 'notice-high' : 'notice-normal';
                 const details = notice.details || '';
                 const shareLink = 'https://uhskaparpurakanti.in/#notices';
+                const safePdf = safeHttpUrl(notice.pdf);
                 return `
                     <div class="notice-card ${priorityClass}" id="notice-${index}">
                         <button class="btn-notice-share" type="button" 
@@ -198,23 +217,23 @@ document.addEventListener('DOMContentLoaded', () => {
                                 data-url="${shareLink}">
                             🔗 साझा करें
                         </button>
-                        <div class="notice-category">${notice.category || ''}</div>
-                        <h3>${notice.title || ''}</h3>
-                        <p class="notice-text collapsed">${details}</p>
+                        <div class="notice-category">${escHtml(notice.category || '')}</div>
+                        <h3>${escHtml(notice.title || '')}</h3>
+                        <p class="notice-text collapsed">${escHtml(details)}</p>
                         ${details.length > 120 ? `
                         <button class="notice-toggle" type="button">पूरा पढ़ें ▼</button>
                         ` : ''}
                         ${notice.documents ? `
                         <div class="notice-documents">
-                            <strong>आवश्यक दस्तावेज:</strong><br>${notice.documents}
+                            <strong>आवश्यक दस्तावेज:</strong><br>${escHtml(notice.documents)}
                         </div>` : ''}
                         ${notice.lastDate ? `
                         <div class="notice-date">
-                            📅 अंतिम तिथि: ${new Date(notice.lastDate).toLocaleDateString('hi-IN')}
+                            📅 अंतिम तिथि: ${escHtml(new Date(notice.lastDate).toLocaleDateString('hi-IN'))}
                         </div>` : ''}
-                        ${notice.pdf ? `
+                        ${safePdf ? `
                         <div class="notice-pdf">
-                            <a href="${notice.pdf}" target="_blank">📎 Download Official Notification</a>
+                            <a href="${escHtml(safePdf)}" target="_blank" rel="noopener noreferrer">📎 Download Official Notification</a>
                         </div>` : ''}
                     </div>
                 `;
@@ -631,7 +650,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             if (msgContent) {
                 msgContent.innerHTML = `
-                    <p id="principal-message">${data.principal?.message || ''}</p>
+                    <p id="principal-message">${escHtml(data.principal?.message || '')}</p>
                 `;
             }
 
@@ -649,13 +668,15 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             if (photoWrap) {
-                const pId = (data.principalPhoto && (data.principalPhoto.match(/[?&]id=([^&]+)/) || data.principalPhoto.match(/\/d\/([^/]+)/))) ? (data.principalPhoto.match(/[?&]id=([^&]+)/) || data.principalPhoto.match(/\/d\/([^/]+)/))[1] : '1RjP_eTO6pAPIFiRyrVNNEN2l2YcCshmp';
+                const rawPId = (data.principalPhoto && (data.principalPhoto.match(/[?&]id=([^&]+)/) || data.principalPhoto.match(/\/d\/([^/]+)/))) ? (data.principalPhoto.match(/[?&]id=([^&]+)/) || data.principalPhoto.match(/\/d\/([^/]+)/))[1] : '1RjP_eTO6pAPIFiRyrVNNEN2l2YcCshmp';
+                const pId = String(rawPId).replace(/[^a-zA-Z0-9_-]/g, '') || '1RjP_eTO6pAPIFiRyrVNNEN2l2YcCshmp';
                 const pSrc = `https://drive.google.com/thumbnail?id=${pId}&sz=w1200`;
-                photoWrap.outerHTML = `<img id="principal-photo" src="${pSrc}" alt="${data.principal?.name || 'प्रधानाध्यापक'}" loading="lazy" referrerpolicy="no-referrer" data-driveid="${pId}" onerror="if(!this.dataset.fb){this.dataset.fb='1'; this.src='https://lh3.googleusercontent.com/d/' + this.dataset.driveid;} else if(this.dataset.fb==='1'){this.dataset.fb='2'; this.src='images/staff.jpg';}">`;
+                photoWrap.outerHTML = `<img id="principal-photo" src="${pSrc}" alt="${escHtml(data.principal?.name || 'प्रधानाध्यापक')}" loading="lazy" referrerpolicy="no-referrer" data-driveid="${pId}" onerror="if(!this.dataset.fb){this.dataset.fb='1'; this.src='https://lh3.googleusercontent.com/d/' + this.dataset.driveid;} else if(this.dataset.fb==='1'){this.dataset.fb='2'; this.src='images/staff.jpg';}">`;
             }
 
             if (staffWrap) {
-                const sId = (data.staffPhoto && (data.staffPhoto.match(/[?&]id=([^&]+)/) || data.staffPhoto.match(/\/d\/([^/]+)/))) ? (data.staffPhoto.match(/[?&]id=([^&]+)/) || data.staffPhoto.match(/\/d\/([^/]+)/))[1] : '1LDN7sKzh6ktyi9cmr95ZoFSCOSSp__jU';
+                const rawSId = (data.staffPhoto && (data.staffPhoto.match(/[?&]id=([^&]+)/) || data.staffPhoto.match(/\/d\/([^/]+)/))) ? (data.staffPhoto.match(/[?&]id=([^&]+)/) || data.staffPhoto.match(/\/d\/([^/]+)/))[1] : '1LDN7sKzh6ktyi9cmr95ZoFSCOSSp__jU';
+                const sId = String(rawSId).replace(/[^a-zA-Z0-9_-]/g, '') || '1LDN7sKzh6ktyi9cmr95ZoFSCOSSp__jU';
                 const sSrc = `https://drive.google.com/thumbnail?id=${sId}&sz=w1200`;
                 staffWrap.outerHTML = `<img id="staff-group-photo" src="${sSrc}" alt="विद्यालय शिक्षक समूह" loading="lazy" referrerpolicy="no-referrer" data-driveid="${sId}" onerror="if(!this.dataset.fb){this.dataset.fb='1'; this.src='https://lh3.googleusercontent.com/d/' + this.dataset.driveid;} else if(this.dataset.fb==='1'){this.dataset.fb='2'; this.src='images/staff.jpg';}">`;
             }
@@ -685,15 +706,15 @@ document.addEventListener('DOMContentLoaded', () => {
                 statsArea.innerHTML = `
                     <div id="students-card" class="stats-card">
                         <strong>👨‍🎓 विद्यार्थी</strong>
-                        <p id="student-count">${data.stats.students}</p>
+                        <p id="student-count">${escHtml(data.stats.students)}</p>
                     </div>
                     <div id="teachers-card" class="stats-card">
                         <strong>👨‍🏫 शिक्षक</strong>
-                        <p id="teacher-count">${data.stats.teachers}</p>
+                        <p id="teacher-count">${escHtml(data.stats.teachers)}</p>
                     </div>
                     <div id="clerks-card" class="stats-card">
                         <strong>🏢 कार्यालय कर्मी</strong>
-                        <p id="clerk-count">${data.stats.clerks}</p>
+                        <p id="clerk-count">${escHtml(data.stats.clerks)}</p>
                     </div>
                 `;
             }
@@ -710,15 +731,17 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (!achievements.length) {
                     achievementsContainer.innerHTML = `<div class="achievement-loading">अभी कोई उपलब्धि उपलब्ध नहीं है।</div>`;
                 } else {
-                    achievementsContainer.innerHTML = achievements.map(item => `
-                        <div class="achievement-card achievement-${item.color || 'gold'}">
+                    achievementsContainer.innerHTML = achievements.map(item => {
+                        const safeColor = String(item.color || 'gold').replace(/[^a-zA-Z0-9_-]/g, '') || 'gold';
+                        return `
+                        <div class="achievement-card achievement-${safeColor}">
                             <div class="achievement-header">
-                                <div class="achievement-icon">${item.icon || '🏆'}</div>
-                                <div class="achievement-title">${item.title || ''}</div>
+                                <div class="achievement-icon">${escHtml(item.icon || '🏆')}</div>
+                                <div class="achievement-title">${escHtml(item.title || '')}</div>
                             </div>
-                            <div class="achievement-description">${item.description || ''}</div>
-                        </div>
-                    `).join('');
+                            <div class="achievement-description">${escHtml(item.description || '')}</div>
+                        </div>`;
+                    }).join('');
                 }
             }
 
@@ -727,7 +750,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const closeBtn  = document.getElementById('stats-modal-close');
 
             function openModal(title, content) {
-                modalBody.innerHTML = `<h3>${title}</h3>${content}`;
+                modalBody.innerHTML = `<h3>${escHtml(title)}</h3>${content}`;
                 modal.classList.add('active');
                 document.body.style.overflow = 'hidden';
             }
@@ -745,7 +768,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const totalGirls = data.studentDetails.reduce((s, i) => s + Number(i.girls || 0), 0);
                 const totalAll   = data.studentDetails.reduce((s, i) => s + Number(i.total || 0), 0);
                 const rows = data.studentDetails.map(i => `
-                    <tr><td>${i.class}</td><td>${i.section}</td><td>${i.boys}</td><td>${i.girls}</td><td>${i.total}</td></tr>
+                    <tr><td>${escHtml(i.class)}</td><td>${escHtml(i.section)}</td><td>${escHtml(i.boys)}</td><td>${escHtml(i.girls)}</td><td>${escHtml(i.total)}</td></tr>
                 `).join('');
                 openModal('📊 कक्षा-वार नामांकन विवरण', `
                     <table class="stats-table">
@@ -761,7 +784,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             document.getElementById('teachers-card')?.addEventListener('click', () => {
                 const rows = data.teacherDetails.map(i => `
-                    <tr><td>${i.name}</td><td>${i.category}</td><td>${i.subject}</td></tr>
+                    <tr><td>${escHtml(i.name)}</td><td>${escHtml(i.category)}</td><td>${escHtml(i.subject)}</td></tr>
                 `).join('');
                 openModal(`👨‍🏫 शिक्षक विवरण (कुल ${data.stats.teachers})`, `
                     <table class="stats-table">
@@ -773,7 +796,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             document.getElementById('clerks-card')?.addEventListener('click', () => {
                 const rows = data.clerkDetails.map(i => `
-                    <tr><td>${i.name}</td><td>${i.designation}</td></tr>
+                    <tr><td>${escHtml(i.name)}</td><td>${escHtml(i.designation)}</td></tr>
                 `).join('');
                 openModal(`🏢 कार्यालय कर्मी (कुल ${data.stats.clerks})`, `
                     <table class="stats-table">

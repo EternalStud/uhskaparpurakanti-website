@@ -454,9 +454,18 @@ async function populatePage(d) {
     await setImage('studentPhotoPreview', photoRaw, 'Student Photo');
     if (signRaw) {
       const sigSrc = await toBase64(driveUrl(signRaw));
-      document.getElementById('studentSignatureArea').innerHTML =
-        `<img src="${sigSrc}" style="max-height:30px;max-width:130px;object-fit:contain;margin-bottom:2px">
-         <span>छात्र/छात्रा का हस्ताक्षर</span>`;
+      const sigArea = document.getElementById('studentSignatureArea');
+      if (sigArea) {
+        sigArea.textContent = '';
+        const sigImg = document.createElement('img');
+        sigImg.src = sigSrc;
+        sigImg.alt = 'Student Signature';
+        sigImg.style.cssText = 'max-height:30px;max-width:130px;object-fit:contain;margin-bottom:2px';
+        const sigSpan = document.createElement('span');
+        sigSpan.textContent = 'छात्र/छात्रा का हस्ताक्षर';
+        sigArea.appendChild(sigImg);
+        sigArea.appendChild(sigSpan);
+      }
     }
   }
 }
@@ -464,21 +473,47 @@ async function populatePage(d) {
 (async function () {
   const params = new URLSearchParams(window.location.search);
   const appId  = params.get('id');
+  const rt     = params.get('rt');
+  const dob    = params.get('dob');
   let data = {};
 
   if (appId === 'PREVIEW') {
     try { data = JSON.parse(sessionStorage.getItem('previewAdmissionData') || '{}'); } catch {}
-  } else if (appId) {
+  } else {
     try {
-      const url = `${WEB_APP_URL}?action=public.admission.get&applicationId=${encodeURIComponent(appId)}`;
-      const res = await fetch(url);
-      const result = await res.json();
-      if (result.success && result.record) data = result.record;
-    } catch (err) { console.error('Server fetch failed:', err); }
+      const cached = JSON.parse(sessionStorage.getItem('lastAdmissionData') || '{}');
+      if (cached && cached.applicationId && (!appId || String(cached.applicationId).trim() === String(appId).trim())) {
+        data = cached;
+      }
+    } catch {}
+
+    if (!data.applicationId && appId) {
+      try {
+        let url = `${WEB_APP_URL}?action=public.admission.get&applicationId=${encodeURIComponent(appId)}`;
+        if (rt) url += `&rt=${encodeURIComponent(rt)}`;
+        if (dob) url += `&dob=${encodeURIComponent(dob)}`;
+        const res = await fetch(url);
+        const result = await res.json();
+        if (result.success && result.record) data = result.record;
+      } catch (err) { console.error('Server fetch failed:', err); }
+    }
   }
 
-  if (!data.applicationId) {
+  if (!data.applicationId && appId === 'PREVIEW') {
     try { data = JSON.parse(sessionStorage.getItem('previewAdmissionData') || '{}'); } catch {}
+  }
+
+  if (!data.applicationId && appId !== 'PREVIEW') {
+    const pageEl = document.querySelector('.page');
+    if (pageEl) {
+      pageEl.innerHTML = `
+        <div style="text-align:center; padding: 50px 20px; font-family: sans-serif;">
+          <h2 style="color:#dc2626; margin-bottom:10px;">⚠️ नामांकन रसीद सत्यापन आवश्यक</h2>
+          <p style="color:#475569; margin-bottom:20px;">सुरक्षा कारणों से नामांकन रसीद देखने के लिए कृपया नामांकन पोर्टल से अपनी Application ID / आधार एवं जन्म तिथि (DOB) द्वारा खोजें।</p>
+          <a href="admission.html" style="display:inline-block; background:#1e3a8a; color:#fff; padding:10px 20px; border-radius:6px; text-decoration:none; font-weight:700;">नामांकन पोर्टल पर जाएं</a>
+        </div>`;
+    }
+    return;
   }
 
   await populatePage(data);

@@ -409,6 +409,12 @@
                 <input type="text" id="searchPen" maxlength="11" placeholder="Enter 11-digit PEN Number">
                 <small style="color:#2563eb;">PEN Number से खोजें।</small>
             </div>
+
+            <div id="searchDobBlock" style="display:none;">
+                <label>जन्म तिथि (Date of Birth) <span style="color:red">*</span></label>
+                <input type="date" id="searchDob">
+                <small style="color:#2563eb;">सुरक्षा सत्यापन हेतु विद्यार्थी की जन्म तिथि दर्ज करें।</small>
+            </div>
         </div>
 
         <div style="margin-top:15px;">
@@ -458,6 +464,7 @@
     const searchAadhaarBlock = document.getElementById('searchAadhaarBlock');
     const searchApplicationBlock = document.getElementById('searchApplicationBlock');
     const searchPenBlock = document.getElementById('searchPenBlock');
+    const searchDobBlock = document.getElementById('searchDobBlock');
 
     const studentSection = document.getElementById('studentSection');
     const parentSection = document.getElementById('parentSection');
@@ -553,6 +560,7 @@
 
     function updateSearchMode(){
         const cls = parseInt(searchClass?.value || '0',10);
+        if (searchDobBlock) searchDobBlock.style.display = cls >= 1 ? 'block' : 'none';
         
         if(cls === 1){
             searchTypeBlock.style.display = 'block';
@@ -616,6 +624,6 @@
 </div>
 
 <script src="form-ux.js?v=1.0.0"></script>
-<script src="admission.js?v=2.0.0"></script>
+<script src="admission.js?v=2.1.0"></script>
 </body>
 </html>

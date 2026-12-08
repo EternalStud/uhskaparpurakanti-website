@@ -546,6 +546,15 @@ table.sub-table td {
 <script>
 const ADMIN_API_URL = 'https://script.google.com/macros/s/AKfycbwQtEdZ-Y-NIgFFoWCmqQap-hCdfHk6lTFjSqswH-bOS75MkPr4PFz31S-TuFea9KE/exec';
 
+function escHtml(v) {
+    return String(v === undefined || v === null ? '' : v)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
 function setText(id, text) {
     const el = document.getElementById(id);
     if (el) el.textContent = text || '-';
@@ -585,7 +594,7 @@ function renderSubjects(subjectsList, className) {
         // Other tagged subjects
         (subjectsList || []).forEach(sub => {
             if (!compulsory.includes(sub)) {
-                html += `<tr><td>भाषा / ऐच्छिक (Language/Opt)</td><td style="text-align:left; padding-left:12px;">${sub}</td><td>100</td></tr>`;
+                html += `<tr><td>भाषा / ऐच्छिक (Language/Opt)</td><td style="text-align:left; padding-left:12px;">${escHtml(sub)}</td><td>100</td></tr>`;
             }
         });
     } else {
@@ -595,7 +604,7 @@ function renderSubjects(subjectsList, className) {
             if (idx === 0) grp = 'अनिवार्य भाषा 1 (MIL)';
             else if (idx === 1) grp = 'अनिवार्य भाषा 2 (SIL)';
             else if (idx >= 5) grp = 'अतिरिक्त विषय (Additional)';
-            html += `<tr><td>${grp}</td><td style="text-align:left; padding-left:12px;">${sub}</td><td>100</td></tr>`;
+            html += `<tr><td>${grp}</td><td style="text-align:left; padding-left:12px;">${escHtml(sub)}</td><td>100</td></tr>`;
         });
     }
 
@@ -704,6 +713,8 @@ async function populateReceipt(data) {
     const regId = params.get('id') || params.get('regId');
     const studentCode = params.get('code') || params.get('studentCode');
     const aadhaar = params.get('aadhaar');
+    const rt = params.get('rt');
+    const dob = params.get('dob');
 
     let data = null;
 
@@ -723,6 +734,8 @@ async function populateReceipt(data) {
                 if (regId) query = `regId=${encodeURIComponent(regId)}`;
                 else if (studentCode) query = `studentCode=${encodeURIComponent(studentCode)}`;
                 else if (aadhaar) query = `aadhaar=${encodeURIComponent(aadhaar)}`;
+                if (rt) query += `&rt=${encodeURIComponent(rt)}`;
+                if (dob) query += `&dob=${encodeURIComponent(dob)}`;
 
                 const res = await fetch(`${ADMIN_API_URL}?action=public.registration.get&${query}`);
                 const result = await res.json();

@@ -5,6 +5,15 @@ let signatureBase64 = '';
 let isAdmissionOpen = true;
 window.isAdmissionOpen = true;
 
+function escHtml(v) {
+    return String(v === undefined || v === null ? '' : v)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
 /**
  * Verhoeff Checksum Algorithm for Indian Aadhaar Number Validation
  * Rejects invalid prefixes (0, 1), repeated numbers (999999999999), and checksum mismatches.
@@ -79,11 +88,14 @@ function hideProgressModal() {
     if (modal) modal.remove();
 }
 
-function showSuccessModal(applicationId, studentName = '', admissionClass = '') {
+function showSuccessModal(applicationId, studentName = '', admissionClass = '', receiptToken = '') {
     let modal = document.getElementById('successModal');
     if (modal) modal.remove();
     modal = document.createElement('div');
     modal.id = 'successModal';
+    const safeAppId = escHtml(applicationId);
+    const safeName = escHtml(studentName);
+    const safeClass = escHtml(admissionClass);
     modal.innerHTML = `
         <div style="position:fixed;inset:0;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;z-index:100000;padding:15px;backdrop-filter:blur(4px);">
             <div style="background:#fff;padding:32px 25px;border-radius:18px;width:480px;max-width:95%;text-align:center;box-shadow:0 20px 40px rgba(0,0,0,.3);border-top:5px solid #10b981;">
@@ -93,14 +105,14 @@ function showSuccessModal(applicationId, studentName = '', admissionClass = '') 
 
                 <div style="background:#f0fdf4;border:2px dashed #34d399;border-radius:12px;padding:16px;margin-bottom:20px;">
                     <div style="font-size:0.8rem;color:#047857;font-weight:700;text-transform:uppercase;letter-spacing:1px;">Application ID</div>
-                    <div style="font-size:1.8rem;font-weight:800;color:#065f46;margin-top:4px;letter-spacing:1px;">${applicationId}</div>
+                    <div style="font-size:1.8rem;font-weight:800;color:#065f46;margin-top:4px;letter-spacing:1px;">${safeAppId}</div>
                     <div id="admCopyIdWrap"></div>
-                    <div style="font-size:0.95rem;color:#1e293b;font-weight:600;margin-top:8px;">${studentName} (Class ${admissionClass})</div>
+                    <div style="font-size:0.95rem;color:#1e293b;font-weight:600;margin-top:8px;">${safeName} (Class ${safeClass})</div>
                 </div>
 
                 <div style="padding:14px;background:#fef3c7;border:1px solid #fde047;border-radius:10px;font-size:0.9rem;line-height:1.6;color:#92400e;text-align:left;margin-bottom:22px;">
                     <strong>📢 महत्वपूर्ण निर्देश:</strong><br>
-                    1. कृपया अपनी <strong>Application ID (${applicationId})</strong> नोट करके रखें।<br>
+                    1. कृपया अपनी <strong>Application ID (${safeAppId})</strong> नोट करके रखें।<br>
                     2. नीचे दिए गए बटन पर क्लिक करके अपना <strong>नामांकन रसीद (PDF)</strong> डाउनलोड / प्रिंट करें।<br>
                     3. प्रिंट की गई रसीद पर हस्ताक्षर करके अपने विद्यालय में <strong>नामांकन प्रभारी (शिक्षक)</strong> को जमा करें।
                 </div>
@@ -125,7 +137,7 @@ function showSuccessModal(applicationId, studentName = '', admissionClass = '') 
     const printBtn = document.getElementById('printReceiptBtn');
     if (printBtn) {
         printBtn.addEventListener('click', () => {
-            openAdmissionReceipt(applicationId);
+            openAdmissionReceipt(applicationId, receiptToken);
         });
     }
 
@@ -424,7 +436,7 @@ function openInlineAdmissionPreview(payload) {
 
     let html = `<div class="ux-preview-grid">`;
     for (const [label, val] of Object.entries(previewFields)) {
-        html += `<div class="ux-preview-item"><div class="ux-preview-label">${label}</div><div class="ux-preview-value">${val || '-'}</div></div>`;
+        html += `<div class="ux-preview-item"><div class="ux-preview-label">${escHtml(label)}</div><div class="ux-preview-value">${escHtml(val || '-')}</div></div>`;
     }
     html += `</div>`;
 
@@ -470,7 +482,15 @@ function submitAdmissionFinal(payload) {
             updateProgress(100, 'Application submitted successfully. Preparing admission receipt...');
             hideProgressModal();
             if (admissionDraftCtrl) admissionDraftCtrl.clearDraft();
-            showSuccessModal(data.applicationId, payload.studentNameEnglish, payload.admissionClass);
+            try {
+                sessionStorage.setItem('lastAdmissionData', JSON.stringify({
+                    ...payload,
+                    applicationId: data.applicationId,
+                    photoPreview: payload.admissionClass >= 9 ? (photoPreview?.querySelector('img')?.src || '') : '',
+                    signaturePreview: payload.admissionClass >= 9 ? (signPreview?.querySelector('img')?.src || '') : ''
+                }));
+            } catch (_) {}
+            showSuccessModal(data.applicationId, payload.studentNameEnglish, payload.admissionClass, data.receiptToken || '');
 
             if (form) form.reset();
             if (photoUploader) photoUploader.reset();
@@ -554,8 +574,11 @@ if (resetFormBtn && form) {
     });
 }
 
-function openAdmissionReceipt(applicationId = '') {
-    const url = applicationId ? `admission-receipt.html?id=${encodeURIComponent(applicationId)}` : 'admission-receipt.html';
+function openAdmissionReceipt(applicationId = '', receiptToken = '') {
+    let url = applicationId ? `admission-receipt.html?id=${encodeURIComponent(applicationId)}` : 'admission-receipt.html';
+    if (applicationId && receiptToken) {
+        url += `&rt=${encodeURIComponent(receiptToken)}`;
+    }
     const win = window.open(url, '_blank');
     if (!win) alert('Please allow pop-ups to open the admission receipt.');
     return win;
@@ -809,18 +832,24 @@ if (downloadExistingBtn) {
         const enteredAadhaar = document.getElementById('searchAadhaar')?.value?.trim() || '';
         const enteredPen = document.getElementById('searchPen')?.value?.trim() || '';
         const applicationId = document.getElementById('searchApplicationId')?.value?.trim() || '';
+        const searchDob = document.getElementById('searchDob')?.value?.trim() || '';
 
         if (!searchClass) {
             alert('कृपया कक्षा चुनें।'); return;
+        }
+        if (!searchDob) {
+            alert('सुरक्षा सत्यापन के लिए कृपया विद्यार्थी की जन्म तिथि (DOB) दर्ज करें।');
+            document.getElementById('searchDob')?.focus();
+            return;
         }
 
         let requestUrl = '';
         if (searchType === 'appId') {
             if (!applicationId) { alert('कृपया Application ID दर्ज करें।'); return; }
-            requestUrl = `${WEB_APP_URL}?action=public.admission.get&applicationId=${encodeURIComponent(applicationId)}`;
+            requestUrl = `${WEB_APP_URL}?action=public.admission.get&applicationId=${encodeURIComponent(applicationId)}&dob=${encodeURIComponent(searchDob)}`;
         } else if (searchType === 'pen') {
             if (!enteredPen) { alert('कृपया PEN Number दर्ज करें।'); return; }
-            requestUrl = `${WEB_APP_URL}?action=public.admission.get&pen=${encodeURIComponent(enteredPen)}`;
+            requestUrl = `${WEB_APP_URL}?action=public.admission.get&pen=${encodeURIComponent(enteredPen)}&dob=${encodeURIComponent(searchDob)}`;
         } else {
             // Default: Aadhaar Search (Primary Key)
             if (!enteredAadhaar) { alert('कृपया विद्यार्थी का 12 अंकों का आधार नंबर दर्ज करें।'); return; }
@@ -829,7 +858,7 @@ if (downloadExistingBtn) {
                 document.getElementById('searchAadhaar')?.focus();
                 return;
             }
-            requestUrl = `${WEB_APP_URL}?action=public.admission.get&aadhaar=${encodeURIComponent(enteredAadhaar)}`;
+            requestUrl = `${WEB_APP_URL}?action=public.admission.get&aadhaar=${encodeURIComponent(enteredAadhaar)}&dob=${encodeURIComponent(searchDob)}`;
         }
 
         showProgressModal('Searching for application record...');
@@ -840,10 +869,13 @@ if (downloadExistingBtn) {
             hideProgressModal();
 
             if (!data.success) {
-                alert(data.message || 'रिकॉर्ड नहीं मिला। कृपया आधार नंबर / Application ID की जाँच करें।'); return;
+                alert(data.message || 'रिकॉर्ड नहीं मिला। कृपया आधार नंबर / Application ID एवं जन्म तिथि की जाँच करें।'); return;
             }
 
-            openAdmissionReceipt(data.record.applicationId || '');
+            try {
+                if (data.record) sessionStorage.setItem('lastAdmissionData', JSON.stringify(data.record));
+            } catch (_) {}
+            openAdmissionReceipt(data.record.applicationId || '', data.receiptToken || '');
 
         } catch (error) {
             console.error(error);
