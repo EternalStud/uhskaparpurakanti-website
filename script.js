@@ -705,7 +705,10 @@ document.addEventListener('DOMContentLoaded', () => {
         const API_URL = `${ADMIN_API_URL}?action=public.stats.get`;
 
         try {
-            const data = await fetchWithCache(API_URL, 'cache_school_stats_v2', 5);
+            const data = await fetchWithCache(API_URL, 'cache_school_stats_v3', 5);
+            const sessionBadge = data.activeSession
+                ? `<div style="font-size: 0.72rem; font-weight: 700; opacity: 0.78; margin-top: 4px;">सत्र ${escHtml(data.activeSession)}</div>`
+                : '';
 
             const statsArea = document.getElementById('stats-cards-area');
             if (statsArea) {
@@ -713,6 +716,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     <div id="students-card" class="stats-card">
                         <strong>👨‍🎓 विद्यार्थी</strong>
                         <p id="student-count">${escHtml(data.stats.students)}</p>
+                        ${sessionBadge}
                     </div>
                     <div id="teachers-card" class="stats-card">
                         <strong>👨‍🏫 शिक्षक</strong>
@@ -776,7 +780,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 const rows = data.studentDetails.map(i => `
                     <tr><td>${escHtml(i.class)}</td><td>${escHtml(i.section)}</td><td>${escHtml(i.boys)}</td><td>${escHtml(i.girls)}</td><td>${escHtml(i.total)}</td></tr>
                 `).join('');
-                openModal('📊 कक्षा-वार नामांकन विवरण', `
+                const modalTitle = `📊 कक्षा-वार नामांकन विवरण${data.activeSession ? ` (सत्र ${data.activeSession})` : ''}`;
+                const sourceNote = (data.activeSession && data.studentStatsSource === 'AUTO')
+                    ? `<p style="font-size: 0.75rem; opacity: 0.72; margin: 10px 0 0 0; text-align: right;">सत्र ${escHtml(data.activeSession)} • SchoolDB से लाइव अद्यतन</p>`
+                    : '';
+                openModal(modalTitle, `
                     <table class="stats-table">
                         <thead><tr><th>कक्षा</th><th>सेक्शन</th><th>बालक</th><th>बालिका</th><th>कुल</th></tr></thead>
                         <tbody>${rows}
@@ -784,7 +792,7 @@ document.addEventListener('DOMContentLoaded', () => {
                                 <td>योग</td><td>-</td><td>${totalBoys}</td><td>${totalGirls}</td><td>${totalAll}</td>
                             </tr>
                         </tbody>
-                    </table>`
+                    </table>${sourceNote}`
                 );
             });
 
