@@ -147,6 +147,11 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     // =====================
+    // CONSOLIDATED ADMIN API URL
+    // =====================
+    const ADMIN_API_URL = 'https://script.google.com/macros/s/AKfycbwQtEdZ-Y-NIgFFoWCmqQap-hCdfHk6lTFjSqswH-bOS75MkPr4PFz31S-TuFea9KE/exec';
+
+    // =====================
     // API CACHE HELPER
     // =====================
     async function fetchWithCache(url, cacheKey, ttlMinutes = 30) {
@@ -183,10 +188,11 @@ document.addEventListener('DOMContentLoaded', () => {
         const noticeContainer = document.getElementById('notice-container');
         if (!noticeContainer) return;
 
-        const NOTICE_API_URL = 'https://script.google.com/macros/s/AKfycbzJ_s1J02Q3bs9PVV6nREQLacFYUr_p5d9etNChGntnq4RzirSYZBrntZp4IMl2bhrY/exec';
+        const NOTICE_API_URL = `${ADMIN_API_URL}?action=public.notices.get`;
 
         try {
-            let notices = await fetchWithCache(NOTICE_API_URL, 'cache_notices', 30);
+            const noticeRes = await fetchWithCache(NOTICE_API_URL, 'cache_notices_v2', 5);
+            let notices = Array.isArray(noticeRes) ? noticeRes : (noticeRes && Array.isArray(noticeRes.notices) ? noticeRes.notices : []);
 
             // Auto-hide expired notices
             const today = new Date();
@@ -302,7 +308,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const galleryViewer = document.getElementById('gallery-viewer');
         if (!galleryContainer || !galleryViewer) return;
 
-        const GALLERY_API_URL = 'https://script.google.com/macros/s/AKfycbwQtEdZ-Y-NIgFFoWCmqQap-hCdfHk6lTFjSqswH-bOS75MkPr4PFz31S-TuFea9KE/exec?action=public.gallery.get';
+        const GALLERY_API_URL = `${ADMIN_API_URL}?action=public.gallery.get`;
 
         function extractDriveId(url) {
             if (!url) return '';
@@ -633,10 +639,10 @@ document.addEventListener('DOMContentLoaded', () => {
     // PRINCIPAL SECTION
     // =====================
     async function loadPrincipalSection() {
-        const API_URL = 'https://script.google.com/macros/s/AKfycbxRHACdvIq2cdOZsVB8ZcRTSdkrZ-7QuwnwE2diPJH-Sgt14XGqhe58z2p4_IlBnVme/exec';
+        const API_URL = `${ADMIN_API_URL}?action=public.principal.get`;
 
         try {
-            const data = await fetchWithCache(API_URL, 'cache_principal', 30);
+            const data = await fetchWithCache(API_URL, 'cache_principal_v2', 5);
             if (data.principalPhoto) data.principalPhoto = formatDriveUrl(data.principalPhoto);
             if (data.staffPhoto) data.staffPhoto = formatDriveUrl(data.staffPhoto);
 
@@ -696,10 +702,10 @@ document.addEventListener('DOMContentLoaded', () => {
     // SCHOOL STATS
     // =====================
     async function loadSchoolStats() {
-        const API_URL = 'https://script.google.com/macros/s/AKfycbw586WFslTxwTECtYWwu0XWiUD9czAeZ5BDg8zTnRSafE0PgF0PMc8W3rdU1h4BS1rS/exec';
+        const API_URL = `${ADMIN_API_URL}?action=public.stats.get`;
 
         try {
-            const data = await fetchWithCache(API_URL, 'cache_school_stats', 30);
+            const data = await fetchWithCache(API_URL, 'cache_school_stats_v2', 5);
 
             const statsArea = document.getElementById('stats-cards-area');
             if (statsArea) {
@@ -826,19 +832,20 @@ document.addEventListener('DOMContentLoaded', () => {
         const visitorEl = document.getElementById('visitor-count');
         if (!visitorEl) return;
 
-        const API_URL = 'https://script.google.com/macros/s/AKfycbxQ20oeRs-fiKEUrrYUY2HD6fiMvjQhh7_NR0m-QmHzYc0JqGRgA871gBFCI1BJYwNq/exec';
-
         try {
             const today = new Date().toLocaleDateString('en-CA');
             const lastVisit = localStorage.getItem('uhs-last-visit');
-            const action = lastVisit !== today ? 'visit' : 'get';
+            const isFirstVisitToday = lastVisit !== today;
             let data;
-            if (action === 'get') {
-                data = await fetchWithCache(`${API_URL}?action=get`, 'cache_visitor_count', 60);
+            if (!isFirstVisitToday) {
+                data = await fetchWithCache(`${ADMIN_API_URL}?action=public.visitor.get`, 'cache_visitor_count_v2', 30);
             } else {
-                const response = await fetch(`${API_URL}?action=visit`);
+                const response = await fetch(`${ADMIN_API_URL}?action=public.visitor.hit`, { cache: 'no-store' });
                 data = await response.json();
                 localStorage.setItem('uhs-last-visit', today);
+                try {
+                    sessionStorage.setItem('cache_visitor_count_v2', JSON.stringify({ timestamp: Date.now(), data }));
+                } catch (_) {}
             }
 
             const count = Number(data.count || 0);
@@ -860,7 +867,6 @@ document.addEventListener('DOMContentLoaded', () => {
     // PORTAL ADMISSION SETTING
     // =====================
     async function checkAdmissionStatus() {
-        const ADMIN_API_URL = "https://script.google.com/macros/s/AKfycbwQtEdZ-Y-NIgFFoWCmqQap-hCdfHk6lTFjSqswH-bOS75MkPr4PFz31S-TuFea9KE/exec";
         try {
             const data = await fetchWithCache(`${ADMIN_API_URL}?action=public.settings.get`, 'cache_admission_status', 1);
             if (data && data.success && data.settings) {
