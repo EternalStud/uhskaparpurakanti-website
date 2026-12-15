@@ -315,6 +315,83 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
+    // Shared single-photo lightbox helper (used for Principal / Staff group photos before or alongside Gallery)
+    let _singleLightboxBound = false;
+    function bindBaseLightboxControls_() {
+        if (_singleLightboxBound) return;
+        const lightbox = document.getElementById('gallery-lightbox');
+        const closeBtn = document.getElementById('lightbox-close');
+        const closeSingle = () => {
+            const vf = document.getElementById('lightbox-video-frame');
+            const vp = document.getElementById('lightbox-video-player');
+            if (vf) vf.src = '';
+            if (vp) { vp.pause(); vp.src = ''; }
+            if (lightbox) {
+                lightbox.classList.remove('active');
+                document.body.style.overflow = '';
+            }
+        };
+        if (closeBtn) closeBtn.addEventListener('click', closeSingle);
+        if (lightbox) {
+            lightbox.addEventListener('click', (e) => {
+                if (e.target === lightbox || e.target === document.getElementById('lightbox-media-container')) {
+                    closeSingle();
+                }
+            });
+        }
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && lightbox && lightbox.classList.contains('active')) {
+                e.preventDefault();
+                closeSingle();
+            }
+        });
+        _singleLightboxBound = true;
+    }
+
+    function openSinglePhotoLightbox(imgSrc, titleText) {
+        bindBaseLightboxControls_();
+        const lightbox = document.getElementById('gallery-lightbox');
+        const lightboxImg = document.getElementById('lightbox-image');
+        const videoWrap = document.getElementById('lightbox-video-wrap');
+        const counterEl = document.getElementById('lightbox-counter');
+        const titleEl = document.getElementById('lightbox-title');
+        const prevBtn = document.getElementById('lightbox-prev');
+        const nextBtn = document.getElementById('lightbox-next');
+        const bottomBar = document.getElementById('lightbox-bottom-bar');
+
+        if (!lightbox || !lightboxImg) return;
+        if (videoWrap) videoWrap.style.display = 'none';
+        if (prevBtn) prevBtn.style.display = 'none';
+        if (nextBtn) nextBtn.style.display = 'none';
+        if (bottomBar) bottomBar.style.display = 'none';
+        if (counterEl) counterEl.textContent = '1 / 1';
+        if (titleEl) titleEl.textContent = titleText || '📸 फोटो';
+
+        lightboxImg.style.display = 'block';
+        lightboxImg.src = imgSrc;
+        lightbox.classList.add('active');
+        document.body.style.overflow = 'hidden';
+    }
+
+    function wireZoomablePhoto(elId, fullSrc, titleText) {
+        const el = document.getElementById(elId);
+        if (!el) return;
+        el.setAttribute('role', 'button');
+        el.setAttribute('tabindex', '0');
+        el.setAttribute('title', 'बड़ा देखने के लिए क्लिक करें (Click to enlarge)');
+        const trigger = () => {
+            const targetSrc = fullSrc || el.currentSrc || el.src;
+            openSinglePhotoLightbox(targetSrc, titleText);
+        };
+        el.addEventListener('click', trigger);
+        el.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                trigger();
+            }
+        });
+    }
+
     // =====================
     // GALLERY (Photos & Videos)
     // =====================
@@ -453,6 +530,10 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             function openLightbox(index) {
+                if (prevBtn) prevBtn.style.display = '';
+                if (nextBtn) nextBtn.style.display = '';
+                const bottomBar = document.getElementById('lightbox-bottom-bar');
+                if (bottomBar) bottomBar.style.display = '';
                 renderLightboxSlide(index);
                 if (lightbox) {
                     lightbox.classList.add('active');
@@ -692,14 +773,18 @@ document.addEventListener('DOMContentLoaded', () => {
                 const rawPId = (data.principalPhoto && (data.principalPhoto.match(/[?&]id=([^&]+)/) || data.principalPhoto.match(/\/d\/([^/]+)/))) ? (data.principalPhoto.match(/[?&]id=([^&]+)/) || data.principalPhoto.match(/\/d\/([^/]+)/))[1] : '1RjP_eTO6pAPIFiRyrVNNEN2l2YcCshmp';
                 const pId = String(rawPId).replace(/[^a-zA-Z0-9_-]/g, '') || '1RjP_eTO6pAPIFiRyrVNNEN2l2YcCshmp';
                 const pSrc = `https://drive.google.com/thumbnail?id=${pId}&sz=w1200`;
+                const pZoomSrc = `https://drive.google.com/thumbnail?id=${pId}&sz=w1600`;
                 photoWrap.outerHTML = `<img id="principal-photo" src="${pSrc}" alt="${escHtml(data.principal?.name || 'प्रधानाध्यापक')}" loading="lazy" referrerpolicy="no-referrer" data-driveid="${pId}" onerror="if(!this.dataset.fb){this.dataset.fb='1'; this.src='https://lh3.googleusercontent.com/d/' + this.dataset.driveid;} else if(this.dataset.fb==='1'){this.dataset.fb='2'; this.src='images/staff.jpg';}">`;
+                wireZoomablePhoto('principal-photo', pZoomSrc, `👨‍🏫 प्रधानाध्यापक — ${data.principal?.name || 'उ.मा.वि. कपरपुरा'}`);
             }
 
             if (staffWrap) {
                 const rawSId = (data.staffPhoto && (data.staffPhoto.match(/[?&]id=([^&]+)/) || data.staffPhoto.match(/\/d\/([^/]+)/))) ? (data.staffPhoto.match(/[?&]id=([^&]+)/) || data.staffPhoto.match(/\/d\/([^/]+)/))[1] : '1LDN7sKzh6ktyi9cmr95ZoFSCOSSp__jU';
                 const sId = String(rawSId).replace(/[^a-zA-Z0-9_-]/g, '') || '1LDN7sKzh6ktyi9cmr95ZoFSCOSSp__jU';
                 const sSrc = `https://drive.google.com/thumbnail?id=${sId}&sz=w1200`;
+                const sZoomSrc = `https://drive.google.com/thumbnail?id=${sId}&sz=w1600`;
                 staffWrap.outerHTML = `<img id="staff-group-photo" src="${sSrc}" alt="विद्यालय शिक्षक समूह" loading="lazy" referrerpolicy="no-referrer" data-driveid="${sId}" onerror="if(!this.dataset.fb){this.dataset.fb='1'; this.src='https://lh3.googleusercontent.com/d/' + this.dataset.driveid;} else if(this.dataset.fb==='1'){this.dataset.fb='2'; this.src='images/staff.jpg';}">`;
+                wireZoomablePhoto('staff-group-photo', sZoomSrc, '👥 विद्यालय शिक्षक एवं कर्मी समूह');
             }
 
         } catch (error) {
@@ -707,9 +792,15 @@ document.addEventListener('DOMContentLoaded', () => {
             const msgContent = document.getElementById('principal-message-content');
             if (msgContent) msgContent.innerHTML = '<p style="opacity:.6">संदेश लोड नहीं हो सका।</p>';
             const pw = document.getElementById('principal-photo-wrap');
-            if (pw) pw.outerHTML = `<img id="principal-photo" src="https://drive.google.com/thumbnail?id=1RjP_eTO6pAPIFiRyrVNNEN2l2YcCshmp&sz=w1200" alt="प्रधानाध्यापक" referrerpolicy="no-referrer" onerror="this.src='https://lh3.googleusercontent.com/d/1RjP_eTO6pAPIFiRyrVNNEN2l2YcCshmp';">`;
+            if (pw) {
+                pw.outerHTML = `<img id="principal-photo" src="https://drive.google.com/thumbnail?id=1RjP_eTO6pAPIFiRyrVNNEN2l2YcCshmp&sz=w1200" alt="प्रधानाध्यापक" referrerpolicy="no-referrer" onerror="this.src='https://lh3.googleusercontent.com/d/1RjP_eTO6pAPIFiRyrVNNEN2l2YcCshmp';">`;
+                wireZoomablePhoto('principal-photo', 'https://drive.google.com/thumbnail?id=1RjP_eTO6pAPIFiRyrVNNEN2l2YcCshmp&sz=w1600', '👨‍🏫 प्रधानाध्यापक — उ.मा.वि. कपरपुरा');
+            }
             const sw = document.getElementById('staff-photo-wrap');
-            if (sw) sw.outerHTML = `<img id="staff-group-photo" src="https://drive.google.com/thumbnail?id=1LDN7sKzh6ktyi9cmr95ZoFSCOSSp__jU&sz=w1200" alt="विद्यालय स्टाफ" referrerpolicy="no-referrer" onerror="this.src='https://lh3.googleusercontent.com/d/1LDN7sKzh6ktyi9cmr95ZoFSCOSSp__jU';">`;
+            if (sw) {
+                sw.outerHTML = `<img id="staff-group-photo" src="https://drive.google.com/thumbnail?id=1LDN7sKzh6ktyi9cmr95ZoFSCOSSp__jU&sz=w1200" alt="विद्यालय स्टाफ" referrerpolicy="no-referrer" onerror="this.src='https://lh3.googleusercontent.com/d/1LDN7sKzh6ktyi9cmr95ZoFSCOSSp__jU';">`;
+                wireZoomablePhoto('staff-group-photo', 'https://drive.google.com/thumbnail?id=1LDN7sKzh6ktyi9cmr95ZoFSCOSSp__jU&sz=w1600', '👥 विद्यालय शिक्षक एवं कर्मी समूह');
+            }
         }
     }
 

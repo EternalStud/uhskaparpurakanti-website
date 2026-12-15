@@ -1719,6 +1719,14 @@ body.dark .gallery-filter-btn {
     box-shadow: 0 20px 50px rgba(0,0,0,.18);
     display: block;
     margin: 0 auto;
+    cursor: zoom-in;
+    transition: transform .25s ease, box-shadow .25s ease;
+}
+
+#principal-photo:hover,
+#staff-group-photo:hover {
+    transform: scale(1.015);
+    box-shadow: 0 22px 54px rgba(0,0,0,.22);
 }
 
 #staff-group-photo {
@@ -1726,6 +1734,8 @@ body.dark .gallery-filter-btn {
     border-radius: 16px;
     box-shadow: 0 10px 30px rgba(0,0,0,.15);
     display: block;
+    cursor: zoom-in;
+    transition: transform .25s ease, box-shadow .25s ease;
 }
 
 #principal-name { font-size: 1.15rem; color: var(--primary); }
