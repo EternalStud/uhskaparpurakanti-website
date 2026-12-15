@@ -1711,7 +1711,7 @@ body.dark .gallery-filter-btn {
     max-width: 400px;
     aspect-ratio: 4 / 5;
     object-fit: cover;
-    object-position: center 15%;
+    object-position: center top;
     background: var(--card);
     padding: 0;
     border-radius: 24px;
@@ -1720,13 +1720,19 @@ body.dark .gallery-filter-btn {
     display: block;
     margin: 0 auto;
     cursor: zoom-in;
-    transition: transform .25s ease, box-shadow .25s ease;
+    transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease;
 }
 
 #principal-photo:hover,
 #staff-group-photo:hover {
     transform: scale(1.015);
-    box-shadow: 0 22px 54px rgba(0,0,0,.22);
+    box-shadow: 0 22px 54px rgba(0,0,0,.22), 0 0 0 3px rgba(217, 119, 6, 0.35);
+    border-color: rgba(217,119,6,.5);
+}
+
+#principal-photo:active,
+#staff-group-photo:active {
+    transform: scale(0.985);
 }
 
 #staff-group-photo {
@@ -1900,16 +1906,41 @@ body.dark .gallery-filter-btn {
     #principal-photo { max-width: 280px; margin-top: 10px; }
 
     .school-stats-preview {
-        grid-template-columns: 1fr;
-        gap: 14px;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
     }
 
-    .school-stats-preview p { font-size: 2.3rem; }
+    .school-stats-preview > .stats-card {
+        padding: 14px 6px;
+        border-radius: 16px;
+    }
+
+    .school-stats-preview strong {
+        font-size: 0.78rem;
+        margin-bottom: 6px;
+    }
+
+    .school-stats-preview p {
+        font-size: 1.75rem;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .stats-session-pill {
+        font-size: 0.62rem;
+        padding: 2px 6px;
+        margin-top: 6px;
+    }
+
+    .school-stats-preview > .stats-card::after {
+        content: 'विवरण देखें';
+        font-size: 0.64rem;
+        margin-top: 6px;
+    }
 
     /* Compact, Ultra-Transparent Glass Frame on Mobile */
     .hero { 
-        min-height: 85vh; 
-        padding: 24px 12px 18px;
+        min-height: clamp(440px, 68svh, 580px);
+        padding: 34px 14px 28px;
         align-items: center;
     }
 
@@ -2001,7 +2032,7 @@ body.dark .gallery-filter-btn {
         border-radius: 999px !important;
     }
 
-    .section { padding: 50px 0; }
+    .section { padding: 38px 0; }
 
     .notice-card { padding: 18px; }
     #notice-container { max-height: 650px; }
