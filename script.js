@@ -31,15 +31,17 @@ document.addEventListener('DOMContentLoaded', () => {
     // THEME TOGGLE
     // =====================
     const toggleButton = document.getElementById('theme-toggle');
+    const toggleButtonMobile = document.getElementById('theme-toggle-mobile');
 
     function applyTheme(theme) {
+        const icon = theme === 'dark' ? '☀️' : '🌙';
         if (theme === 'dark') {
             document.body.classList.add('dark');
-            toggleButton.textContent = '☀️';
         } else {
             document.body.classList.remove('dark');
-            toggleButton.textContent = '🌙';
         }
+        if (toggleButton) toggleButton.textContent = icon;
+        if (toggleButtonMobile) toggleButtonMobile.textContent = icon;
     }
 
     const savedTheme = localStorage.getItem('school-theme');
@@ -53,11 +55,14 @@ document.addEventListener('DOMContentLoaded', () => {
         const newTheme = document.body.classList.contains('dark') ? 'light' : 'dark';
         applyTheme(newTheme);
         localStorage.setItem('school-theme', newTheme);
-        toggleButton.style.transform = 'scale(0.92)';
-        setTimeout(() => { toggleButton.style.transform = 'scale(1)'; }, 120);
+        if (toggleButton) {
+            toggleButton.style.transform = 'scale(0.92)';
+            setTimeout(() => { toggleButton.style.transform = 'scale(1)'; }, 120);
+        }
     }
 
-    toggleButton.addEventListener('click', toggleTheme);
+    if (toggleButton) toggleButton.addEventListener('click', toggleTheme);
+    if (toggleButtonMobile) toggleButtonMobile.addEventListener('click', toggleTheme);
 
     window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (event) => {
         if (!localStorage.getItem('school-theme')) {
@@ -215,6 +220,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 const details = notice.details || '';
                 const shareLink = 'https://uhskaparpurakanti.in/#notices';
                 const safePdf = safeHttpUrl(notice.pdf);
+                let pubDateStr = '';
+                if (notice.timestamp) {
+                    const pd = new Date(notice.timestamp);
+                    if (!isNaN(pd.getTime())) {
+                        pubDateStr = pd.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+                    }
+                }
                 return `
                     <div class="notice-card ${priorityClass}" id="notice-${index}">
                         <button class="btn-notice-share" type="button" 
@@ -223,7 +235,10 @@ document.addEventListener('DOMContentLoaded', () => {
                                 data-url="${shareLink}">
                             🔗 साझा करें
                         </button>
-                        <div class="notice-category">${escHtml(notice.category || '')}</div>
+                        <div>
+                            <span class="notice-category">${escHtml(notice.category || '')}</span>
+                            ${pubDateStr ? `<span class="notice-meta-date">जारी: ${escHtml(pubDateStr)}</span>` : ''}
+                        </div>
                         <h3>${escHtml(notice.title || '')}</h3>
                         <p class="notice-text collapsed">${escHtml(details)}</p>
                         ${details.length > 120 ? `
@@ -707,7 +722,7 @@ document.addEventListener('DOMContentLoaded', () => {
         try {
             const data = await fetchWithCache(API_URL, 'cache_school_stats_v3', 5);
             const sessionBadge = data.activeSession
-                ? `<div style="font-size: 0.72rem; font-weight: 700; opacity: 0.78; margin-top: 4px;">सत्र ${escHtml(data.activeSession)}</div>`
+                ? `<span class="stats-session-pill">सत्र ${escHtml(data.activeSession)}</span>`
                 : '';
 
             const statsArea = document.getElementById('stats-cards-area');
