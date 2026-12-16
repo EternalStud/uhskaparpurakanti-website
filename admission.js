@@ -376,7 +376,7 @@ function validateAndBuildAdmissionPayload() {
 
     return {
         status: "Pending",
-        academicSession: (window.currentActiveAdmissionSession || document.getElementById('academicSession')?.textContent || '').trim(),
+        academicSession: (window.currentActiveAdmissionSession || '').trim(),
         admissionClass: clsSelected,
         stream: stream,
         penNumber: pen,
@@ -885,43 +885,63 @@ if (downloadExistingBtn) {
     });
 }
 
-// Check portal admission settings on load
+const applyPublicAdmSettings = (settings) => {
+    if (!settings) return;
+    if (settings.active_session) {
+        window.currentActiveAdmissionSession = settings.active_session;
+        const sessionEl = document.getElementById('academicSession');
+        if (sessionEl) sessionEl.textContent = settings.active_session;
+    }
+    const isOpen = settings.admission_open === true || settings.admission_open === "ON" || settings.admission_open === "true";
+    isAdmissionOpen = isOpen;
+    window.isAdmissionOpen = isOpen;
+
+    const newAdmissionContainer = document.getElementById('newAdmissionContainer');
+    const closedNotice = document.getElementById('portalClosedNotice');
+
+    if (!isOpen) {
+        if (newAdmissionContainer) newAdmissionContainer.style.display = 'none';
+        if (closedNotice) closedNotice.style.display = 'block';
+
+        const btnScroll = document.getElementById('btnScrollToReceipt');
+        if (btnScroll) {
+            btnScroll.onclick = () => {
+                const receiptSec = document.getElementById('searchReceiptSection');
+                if (receiptSec) receiptSec.scrollIntoView({ behavior: 'smooth' });
+            };
+        }
+    } else {
+        if (newAdmissionContainer) newAdmissionContainer.style.display = 'block';
+        if (closedNotice) closedNotice.style.display = 'none';
+    }
+};
+
+// Check portal admission settings on load (instant sessionStorage paint + background revalidate)
 async function checkAdmissionSettings() {
+    try {
+        const cachedRaw = sessionStorage.getItem('uhs_public_settings_v1');
+        if (cachedRaw) {
+            const cached = JSON.parse(cachedRaw);
+            if (cached && cached.expiry && Date.now() < cached.expiry && cached.settings) {
+                applyPublicAdmSettings(cached.settings);
+            }
+        }
+    } catch (_) {}
+
     try {
         const res = await fetch(`${WEB_APP_URL}?action=public.settings.get`);
         const data = await res.json();
         if (data && data.success && data.settings) {
-            if (data.settings.active_session) {
-                window.currentActiveAdmissionSession = data.settings.active_session;
-                const sessionEl = document.getElementById('academicSession');
-                if (sessionEl) sessionEl.textContent = data.settings.active_session;
-            }
-            const isOpen = data.settings.admission_open === true || data.settings.admission_open === "ON" || data.settings.admission_open === "true";
-            isAdmissionOpen = isOpen;
-            window.isAdmissionOpen = isOpen;
-
-            const newAdmissionContainer = document.getElementById('newAdmissionContainer');
-            const closedNotice = document.getElementById('portalClosedNotice');
-
-            if (!isOpen) {
-                if (newAdmissionContainer) newAdmissionContainer.style.display = 'none';
-                if (closedNotice) closedNotice.style.display = 'block';
-
-                const btnScroll = document.getElementById('btnScrollToReceipt');
-                if (btnScroll) {
-                    btnScroll.onclick = () => {
-                        const receiptSec = document.getElementById('searchReceiptSection');
-                        if (receiptSec) receiptSec.scrollIntoView({ behavior: 'smooth' });
-                    };
-                }
-            } else {
-                if (newAdmissionContainer) newAdmissionContainer.style.display = 'block';
-                if (closedNotice) closedNotice.style.display = 'none';
-            }
+            try {
+                sessionStorage.setItem('uhs_public_settings_v1', JSON.stringify({
+                    expiry: Date.now() + 90 * 1000,
+                    settings: data.settings
+                }));
+            } catch (_) {}
+            applyPublicAdmSettings(data.settings);
         }
     } catch (e) {
         console.warn("Admission settings check failed:", e);
     }
 }
-checkAdmissionSettings();
-window.addEventListener('DOMContentLoaded', checkAdmissionSettings);
+void checkAdmissionSettings();

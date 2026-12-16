@@ -327,53 +327,74 @@ if (tabSearchByRoll) tabSearchByRoll.addEventListener('click', () => setSearchMo
 let currentActiveAcademicSession = '';
 let currentRegSessionLabel = '';
 
-// Check portal settings on page load
+const applyPublicRegSettings = (settings) => {
+    if (!settings) return;
+    if (settings.active_session) {
+        currentActiveAcademicSession = settings.active_session;
+    }
+    if (settings.registration_session) {
+        currentRegSessionLabel = settings.registration_session;
+        const sessionEl = document.getElementById('academicSession');
+        if (sessionEl) sessionEl.textContent = currentRegSessionLabel;
+        const closedEl = document.getElementById('closedRegSessionLabel');
+        if (closedEl) closedEl.textContent = currentRegSessionLabel;
+    }
+    const isRegOpen = settings.registration_open === true || settings.registration_open === "ON" || settings.registration_open === "true";
+    isRegistrationOpen = isRegOpen;
+    const closedNotice = document.getElementById('portalClosedNotice');
+    const searchSec = document.getElementById('searchSection');
+    const progCont = document.getElementById('progressContainer');
+
+    if (!isRegOpen) {
+        if (closedNotice) closedNotice.style.display = 'block';
+        if (searchSec) searchSec.style.display = 'none';
+        if (progCont) progCont.style.display = 'none';
+
+        const btnShowReceipt = document.getElementById('btnShowReceiptFinderOnly');
+        if (btnShowReceipt) {
+            btnShowReceipt.onclick = () => {
+                if (searchSec) searchSec.style.display = 'block';
+                const existingBox = document.getElementById('existingReceiptBox');
+                if (existingBox) existingBox.style.display = 'block';
+                closedNotice.style.display = 'none';
+            };
+        }
+    } else {
+        if (closedNotice) closedNotice.style.display = 'none';
+        if (searchSec) searchSec.style.display = 'block';
+        if (progCont) progCont.style.display = 'flex';
+    }
+};
+
+// Check portal settings immediately with sessionStorage warm cache (eliminates open flash/delay)
 async function checkPortalSettings() {
+    try {
+        const cachedRaw = sessionStorage.getItem('uhs_public_settings_v1');
+        if (cachedRaw) {
+            const cached = JSON.parse(cachedRaw);
+            if (cached && cached.expiry && Date.now() < cached.expiry && cached.settings) {
+                applyPublicRegSettings(cached.settings);
+            }
+        }
+    } catch (_) {}
+
     try {
         const res = await fetch(`${ADMIN_API_URL}?action=public.settings.get`);
         const data = await res.json();
         if (data && data.success && data.settings) {
-            if (data.settings.active_session) {
-                currentActiveAcademicSession = data.settings.active_session;
-            }
-            if (data.settings.registration_session) {
-                currentRegSessionLabel = data.settings.registration_session;
-                const sessionEl = document.getElementById('academicSession');
-                if (sessionEl) sessionEl.textContent = currentRegSessionLabel;
-                const closedEl = document.getElementById('closedRegSessionLabel');
-                if (closedEl) closedEl.textContent = currentRegSessionLabel;
-            }
-            const isRegOpen = data.settings.registration_open === true || data.settings.registration_open === "ON" || data.settings.registration_open === "true";
-            isRegistrationOpen = isRegOpen;
-            const closedNotice = document.getElementById('portalClosedNotice');
-            const searchSec = document.getElementById('searchSection');
-            const progCont = document.getElementById('progressContainer');
-
-            if (!isRegOpen) {
-                if (closedNotice) closedNotice.style.display = 'block';
-                if (searchSec) searchSec.style.display = 'none';
-                if (progCont) progCont.style.display = 'none';
-
-                const btnShowReceipt = document.getElementById('btnShowReceiptFinderOnly');
-                if (btnShowReceipt) {
-                    btnShowReceipt.onclick = () => {
-                        if (searchSec) searchSec.style.display = 'block';
-                        const existingBox = document.getElementById('existingReceiptBox');
-                        if (existingBox) existingBox.style.display = 'block';
-                        closedNotice.style.display = 'none';
-                    };
-                }
-            } else {
-                if (closedNotice) closedNotice.style.display = 'none';
-                if (searchSec) searchSec.style.display = 'block';
-                if (progCont) progCont.style.display = 'flex';
-            }
+            try {
+                sessionStorage.setItem('uhs_public_settings_v1', JSON.stringify({
+                    expiry: Date.now() + 90 * 1000,
+                    settings: data.settings
+                }));
+            } catch (_) {}
+            applyPublicRegSettings(data.settings);
         }
     } catch (e) {
         console.warn("Settings check failed, defaulting to active:", e);
     }
 }
-window.addEventListener('DOMContentLoaded', checkPortalSettings);
+void checkPortalSettings();
 
 // Class change listener
 const regClass = document.getElementById('regClass');
@@ -905,7 +926,7 @@ document.getElementById('confirmSubmitBtn').addEventListener('click', async () =
         studentCode: fetchedStudentData.studentCode || "",
         rollNo: fetchedStudentData.rollNo || "",
         className: fetchedStudentData.className || "",
-        academicSession: document.getElementById('academicSession') ? document.getElementById('academicSession').textContent : fetchedStudentData.academicYear,
+        academicSession: currentRegSessionLabel || '',
         stream: fetchedStudentData.stream || (document.getElementById('regStream') ? document.getElementById('regStream').value : ""),
         studentName: document.getElementById('studentName').value,
         fatherName: document.getElementById('fatherName').value,

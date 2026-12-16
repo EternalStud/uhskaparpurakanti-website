@@ -181,9 +181,9 @@ table.t td.val{color:#111}
         </a>
         <h2>ऑनलाइन नामांकन आवेदन प्रपत्र &nbsp;|&nbsp; UDISE: <span id="schoolUdise">10140616812</span></h2>
         <div class="hd-meta">
-          <span><b>App ID:</b> <span id="applicationId"></span></span>
-          <span><b>Date:</b> <span id="submittedAt"></span></span>
-          <span><b>Session:</b> <span id="academicSession"></span></span>
+          <span><b>App ID:</b> <span id="applicationId">-</span></span>
+          <span><b>Date:</b> <span id="submittedAt">-</span></span>
+          <span><b>Session:</b> <span id="academicSession">-</span></span>
           <span><b>Status:</b> <span class="status-badge" id="status">Pending</span></span>
         </div>
       </div>
@@ -442,7 +442,7 @@ async function populatePage(d) {
 
   const now = new Date(); const yr = now.getFullYear();
   const sy = now.getMonth() >= 3 ? yr : yr - 1;
-  setText('academicSession', `${sy}-${String(sy+1).slice(-2)}`);
+  setText('academicSession', d.academicSession || `${sy}-${String(sy+1).slice(-2)}`);
 
   const photoRaw = d.photoPreview || d.photoUrl || d.photo || '';
   const signRaw  = d.signaturePreview || d.signatureUrl || d.signature || '';
@@ -471,6 +471,16 @@ async function populatePage(d) {
 }
 
 (async function () {
+  let loaderEl = document.getElementById('receiptLoader');
+  if (!loaderEl) {
+    loaderEl = document.createElement('div');
+    loaderEl.id = 'receiptLoader';
+    loaderEl.className = 'no-print';
+    loaderEl.style.cssText = 'position:fixed;inset:0;background:rgba(255,255,255,0.92);backdrop-filter:blur(4px);z-index:9999;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;font-family:sans-serif;';
+    loaderEl.innerHTML = '<style>@keyframes admSpin{to{transform:rotate(360deg);}}</style><div style="width:42px;height:42px;border:4px solid #cbd5e1;border-top-color:#1e3a8a;border-radius:50%;animation:admSpin 0.8s linear infinite;"></div><div style="font-size:15px;font-weight:700;color:#1e3a8a;">नामांकन रसीद लोड हो रही है... (Loading Receipt...)</div>';
+    document.body.appendChild(loaderEl);
+  }
+  const setLoading = (on) => { if (loaderEl) loaderEl.style.display = on ? 'flex' : 'none'; };
   const params = new URLSearchParams(window.location.search);
   const appId  = params.get('id');
   const rt     = params.get('rt');
@@ -488,6 +498,7 @@ async function populatePage(d) {
     } catch {}
 
     if (!data.applicationId && appId) {
+      setLoading(true);
       try {
         let url = `${WEB_APP_URL}?action=public.admission.get&applicationId=${encodeURIComponent(appId)}`;
         if (rt) url += `&rt=${encodeURIComponent(rt)}`;
@@ -504,6 +515,7 @@ async function populatePage(d) {
   }
 
   if (!data.applicationId && appId !== 'PREVIEW') {
+    setLoading(false);
     const pageEl = document.querySelector('.page');
     if (pageEl) {
       pageEl.innerHTML = `
@@ -517,6 +529,7 @@ async function populatePage(d) {
   }
 
   await populatePage(data);
+  setLoading(false);
 })();
 </script>
 </body>

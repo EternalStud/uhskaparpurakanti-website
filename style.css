@@ -2110,3 +2110,26 @@ body.dark .gallery-filter-btn {
   background-color: #2ecc71 !important;
   opacity: 0.9;
 }
+
+/* Motion & Tactile Polish (Emil Kowalski Ease-Out Standards) */
+.stats-card,
+.notice-card,
+.achievement-card,
+.gallery-category-card,
+.info-grid div {
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.18s ease;
+}
+
+.btn-student-portal:active,
+.btn-notice-share:active,
+.stats-card:active {
+    transform: scale(0.97);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+}

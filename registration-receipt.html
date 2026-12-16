@@ -543,6 +543,11 @@ table.sub-table td {
     </div>
 </div>
 
+<div id="receiptLoader" class="action-bar-skip" style="position:fixed;inset:0;background:rgba(255,255,255,0.94);backdrop-filter:blur(4px);z-index:9999;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;">
+    <div style="width:42px;height:42px;border:4px solid #cbd5e1;border-top-color:#1e3a8a;border-radius:50%;animation:rcSpin 0.8s linear infinite;"></div>
+    <div style="font-size:15px;font-weight:700;color:#1e3a8a;">पंजीयन रसीद लोड हो रही है... (Loading Registration Receipt...)</div>
+</div>
+<style>@keyframes rcSpin{to{transform:rotate(360deg);}} @media print{#receiptLoader{display:none!important;}}</style>
 <script>
 const ADMIN_API_URL = 'https://script.google.com/macros/s/AKfycbwQtEdZ-Y-NIgFFoWCmqQap-hCdfHk6lTFjSqswH-bOS75MkPr4PFz31S-TuFea9KE/exec';
 
@@ -626,8 +631,11 @@ function driveUrl(url) {
 async function populateReceipt(data) {
     if (!data) return;
 
+    const nowDt = new Date();
+    const sy = nowDt.getMonth() >= 3 ? nowDt.getFullYear() : nowDt.getFullYear() - 1;
+    const dynamicFallbackRegSess = `${sy}-${String(sy + 2).slice(-2)}`;
     setText('registrationId', data.regId || (data.studentName ? data.studentName.replace(/[^A-Za-z]/g, '').substring(0, 4).toUpperCase() + (data.rollNo || '') : 'RAJE54'));
-    setText('academicSession', data.academicSession || '2026-28');
+    setText('academicSession', data.academicSession || dynamicFallbackRegSess);
     setText('studentCode', data.studentCode);
     setText('rollNo', data.rollNo);
     setText('className', data.className ? `Class ${data.className}` : '-');
@@ -709,6 +717,8 @@ async function populateReceipt(data) {
 }
 
 (async function initReceipt() {
+    const loaderEl = document.getElementById('receiptLoader');
+    const setLoading = (on) => { if (loaderEl) loaderEl.style.display = on ? 'flex' : 'none'; };
     const params = new URLSearchParams(window.location.search);
     const regId = params.get('id') || params.get('regId');
     const studentCode = params.get('code') || params.get('studentCode');
@@ -729,6 +739,7 @@ async function populateReceipt(data) {
     // 2. If ID matches or querying by URL param, fetch from backend API
     if (regId || studentCode || aadhaar) {
         if (!data || (regId && data.regId !== regId)) {
+            setLoading(true);
             try {
                 let query = '';
                 if (regId) query = `regId=${encodeURIComponent(regId)}`;
@@ -750,7 +761,9 @@ async function populateReceipt(data) {
 
     if (data) {
         await populateReceipt(data);
+        setLoading(false);
     } else {
+        setLoading(false);
         document.querySelector('.receipt-body').innerHTML = `
             <div style="text-align:center; padding: 50px 20px;">
                 <h2 style="color:#ef4444; margin-bottom:10px;">⚠️ पंजीयन विवरण लोड नहीं हो सका</h2>
