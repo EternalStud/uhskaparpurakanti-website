@@ -324,7 +324,7 @@ body {
     background: #0b1120;
 }
 
-/* Phase 1: Aerial Pull-Back Zoom-Out: Starts close (1.35) and pulls back to fit screen (1.0) */
+/* Phase 1: Snappy Aerial Pull-Back Zoom-Out */
 .hero-bg {
     position: absolute;
     inset: 0;
@@ -334,15 +334,15 @@ body {
     background-size: cover;
     background-position: center center;
     transform-origin: center center;
-    transform: scale3d(1.35, 1.35, 1);
-    animation: heroCinematicZoomOut 4.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    transform: scale3d(1.12, 1.12, 1);
+    animation: heroCinematicZoomOut 1.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     will-change: transform, filter;
     z-index: 1;
 }
 
 @keyframes heroCinematicZoomOut {
     0% {
-        transform: scale3d(1.35, 1.35, 1);
+        transform: scale3d(1.12, 1.12, 1);
         filter: blur(0px) brightness(1.04);
     }
     60% {
@@ -354,27 +354,27 @@ body {
     }
 }
 
-/* Overlay darkens smoothly only after the zoom-out reveal completes */
+/* Overlay darkens smoothly during reveal */
 .hero-overlay {
     position: absolute;
     inset: 0;
     background: radial-gradient(circle at center, rgba(15, 23, 42, 0.42) 0%, rgba(15, 23, 42, 0.82) 100%);
     z-index: 2;
-    opacity: 0.08;
-    animation: overlayFadeIn 1.6s cubic-bezier(0.16, 1, 0.3, 1) 2.4s forwards;
+    opacity: 0.35;
+    animation: overlayFadeIn 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.1s forwards;
     will-change: opacity;
 }
 
 @keyframes overlayFadeIn {
     0% {
-        opacity: 0.08;
+        opacity: 0.35;
     }
     100% {
         opacity: 1;
     }
 }
 
-/* Phase 2: Frosted Glass Card glides up smoothly at t = 2.6s */
+/* Phase 2: Frosted Glass Card glides up immediately after load */
 .hero-content {
     position: relative;
     z-index: 3;
@@ -388,15 +388,15 @@ body {
     border: 1px solid rgba(255, 255, 255, 0.18);
     box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.25);
     opacity: 0;
-    transform: translate3d(0, 48px, 0) scale(0.95);
-    animation: heroGlassGrandReveal 1.3s cubic-bezier(0.16, 1, 0.3, 1) 2.6s forwards;
+    transform: translate3d(0, 20px, 0) scale(0.98);
+    animation: heroGlassGrandReveal 0.65s cubic-bezier(0.16, 1, 0.3, 1) 0.18s forwards;
     will-change: opacity, transform;
 }
 
 @keyframes heroGlassGrandReveal {
     0% {
         opacity: 0;
-        transform: translate3d(0, 48px, 0) scale(0.95);
+        transform: translate3d(0, 20px, 0) scale(0.98);
     }
     100% {
         opacity: 1;
@@ -416,7 +416,7 @@ body {
     background: linear-gradient(90deg, #FF9933 0%, #FFFFFF 50%, #138808 100%);
     box-shadow: 0 0 16px rgba(255, 153, 51, 0.55), 0 0 16px rgba(19, 136, 8, 0.55);
     opacity: 0;
-    animation: tricolorShimmerFade 1.4s ease-out 2.2s forwards;
+    animation: tricolorShimmerFade 1.4s ease-out 0.35s forwards;
 }
 
 @keyframes tricolorShimmerFade {
@@ -621,11 +621,11 @@ body {
 /* =====================
    SCHOOL STATS PREVIEW
    ===================== */
-.school-stats-preview {
+.info-grid.school-stats-preview {
     margin-top: 32px;
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 22px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
 }
 
 .school-stats-preview > .stats-card,
@@ -634,7 +634,7 @@ body {
     background: linear-gradient(180deg, var(--card), rgba(217,119,6,.05));
     border: 1px solid var(--border);
     border-radius: 22px;
-    padding: 26px 18px;
+    padding: 22px 12px;
     cursor: pointer;
     position: relative;
     transition: all .3s ease;
@@ -656,7 +656,7 @@ body {
 }
 
 .school-stats-preview p {
-    font-size: 3rem;
+    font-size: clamp(2.1rem, 2.8vw, 2.75rem);
     font-weight: 800;
     margin: 0;
     line-height: 1;
