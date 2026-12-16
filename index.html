@@ -31,9 +31,9 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
-<link rel="preload" href="/style.css?v=3.0.5" as="style">
+<link rel="preload" href="/style.css?v=3.0.6" as="style">
 <link rel="preload" as="image" href="images/hero.jpg" fetchpriority="high">
-<link rel="stylesheet" href="style.css?v=3.0.5">
+<link rel="stylesheet" href="style.css?v=3.0.6">
 
 <!-- JSON-LD Organization/School -->
 <script type="application/ld+json">
@@ -71,7 +71,6 @@
       </div>
     </div>
     <div class="header-actions">
-      <button id="theme-toggle-mobile" class="theme-toggle-mobile" type="button" aria-label="थीम बदलें">🌙</button>
       <button class="hamburger" id="hamburger" aria-label="Menu">
         <span></span><span></span><span></span>
       </button>
@@ -105,6 +104,12 @@
     <a href="#principal" class="drawer-link" data-section="principal">👨‍🏫 प्रधानाध्यापक का संदेश</a>
     <a href="#contact" class="drawer-link" data-section="contact">📞 संपर्क</a>
   </nav>
+  <div class="drawer-footer">
+    <button id="theme-toggle-mobile" class="drawer-theme-toggle" type="button" aria-label="थीम बदलें">
+      <span class="theme-toggle-icon" aria-hidden="true">🌙</span>
+      <span class="theme-toggle-label">डार्क थीम (Dark Mode)</span>
+    </button>
+  </div>
 </div>
 <div class="nav-overlay" id="nav-overlay"></div>
 
@@ -312,6 +317,6 @@
   </div>
 </footer>
 
-<script src="script.js?v=3.0.5" defer></script>
+<script src="script.js?v=3.0.6" defer></script>
 </body>
 </html>

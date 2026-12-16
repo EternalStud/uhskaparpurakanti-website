@@ -41,7 +41,16 @@ document.addEventListener('DOMContentLoaded', () => {
             document.body.classList.remove('dark');
         }
         if (toggleButton) toggleButton.textContent = icon;
-        if (toggleButtonMobile) toggleButtonMobile.textContent = icon;
+        if (toggleButtonMobile) {
+            const iconEl = toggleButtonMobile.querySelector('.theme-toggle-icon');
+            const labelEl = toggleButtonMobile.querySelector('.theme-toggle-label');
+            if (iconEl && labelEl) {
+                iconEl.textContent = icon;
+                labelEl.textContent = theme === 'dark' ? 'लाइट थीम (Light Mode)' : 'डार्क थीम (Dark Mode)';
+            } else {
+                toggleButtonMobile.textContent = icon;
+            }
+        }
     }
 
     const savedTheme = localStorage.getItem('school-theme');
