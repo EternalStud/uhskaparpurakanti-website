@@ -326,6 +326,24 @@ function setText(id, v) {
   if (el) el.textContent = v || '';
 }
 
+function formatReceiptDate(val) {
+  if (!val) return '';
+  const s = String(val).trim();
+  if (!s) return '';
+  if (s.includes('T')) {
+    const dt = new Date(s);
+    if (!isNaN(dt)) {
+      const dd = String(dt.getDate()).padStart(2, '0');
+      const mm = String(dt.getMonth() + 1).padStart(2, '0');
+      const yyyy = dt.getFullYear();
+      return `${dd}/${mm}/${yyyy}`;
+    }
+  }
+  const isoMatch = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (isoMatch) return `${isoMatch[3]}/${isoMatch[2]}/${isoMatch[1]}`;
+  return s;
+}
+
 // FIX 1: Safely extracts the ID from Apps Script Drive URLs to bypass browser image blocking
 function driveUrl(raw) {
   if (!raw) return '';
@@ -434,7 +452,7 @@ async function populatePage(d) {
   setText('accountHolderRelation', d.accountHolderRelation);
 
   setText('admissionNumber', d.admissionNumber || '');
-  setText('admissionDate',   d.admissionDate   || '');
+  setText('admissionDate',   formatReceiptDate(d.admissionDate || ''));
 
   const isSenior = /(9|10|11|12|IX|X|XI|XII)/i.test(String(d.admissionClass || ''));
   document.getElementById('schoolHindi').textContent   = isSenior ? 'उ.मा.वि. कपरपुरा, काँटी, मुजफ्फरपुर'                  : 'म.वि. कपरपुरा, काँटी, मुजफ्फरपुर';
